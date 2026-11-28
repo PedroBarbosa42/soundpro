@@ -1427,21 +1427,6 @@
                 <i class="fa-solid fa-bolt"></i> Analisar Mídia
             </button>
         </div>
-
-        <div class="destination-strip">
-            <div class="dest-current">
-                <span class="dest-badge"><i class="fa-solid fa-hard-drive"></i> Destino</span>
-                <span class="dest-path" id="sidebar-dir-display">Carregando...</span>
-            </div>
-            <div class="dest-actions">
-                <button class="btn-preset" id="preset-music" onclick="definirPastaPreset('music')"><i class="fa-solid fa-music"></i> Músicas</button>
-                <button class="btn-preset" id="preset-downloads" onclick="definirPastaPreset('downloads')"><i class="fa-solid fa-download"></i> Downloads</button>
-                <button class="btn-preset" id="preset-desktop" onclick="definirPastaPreset('desktop')"><i class="fa-solid fa-desktop"></i> Desktop</button>
-                <button class="btn-browse-pc" id="btn-alterar-pasta" onclick="escolherPasta()">
-                    <i class="fa-solid fa-folder-tree"></i> Escolher Outra Pasta...
-                </button>
-            </div>
-        </div>
     </section>
 
     <!-- TELA INICIAL (BENTO LAYOUT) -->
@@ -1681,10 +1666,8 @@
             const res = await fetch('/api/get-directory');
             const data = await res.json();
             pastaAtual = data.directory || '';
-            atualizarExibicaoPasta(pastaAtual);
-            destacarPresetAtivo(pastaAtual);
         } catch {
-            atualizarExibicaoPasta('Pasta Padrão');
+            pastaAtual = '';
         }
 
         const input = document.getElementById('playlist-input');
@@ -1702,59 +1685,6 @@
             }
         });
     };
-
-    function atualizarExibicaoPasta(caminho) {
-        const el = document.getElementById('sidebar-dir-display');
-        el.innerText = caminho || 'Não definida';
-        el.title = caminho || '';
-    }
-
-    function destacarPresetAtivo(caminho) {
-        const pNorm = (caminho || '').toLowerCase().replace(/\\/g, '/');
-        document.getElementById('preset-music').classList.toggle('active', pNorm.endsWith('/music') || pNorm.endsWith('/músicas'));
-        document.getElementById('preset-downloads').classList.toggle('active', pNorm.endsWith('/downloads'));
-        document.getElementById('preset-desktop').classList.toggle('active', pNorm.endsWith('/desktop') || pNorm.endsWith('/área de trabalho'));
-    }
-
-    async function definirPastaPreset(tipo) {
-        try {
-            const res = await fetch('/api/set-directory', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ preset: tipo })
-            });
-            const data = await res.json();
-            if (data.directory) {
-                pastaAtual = data.directory;
-                atualizarExibicaoPasta(pastaAtual);
-                destacarPresetAtivo(pastaAtual);
-                showToast(`Destino alterado: ${pastaAtual}`, 'info', 2200);
-            }
-        } catch {
-            showToast('Erro ao definir pasta.', 'error');
-        }
-    }
-
-    async function escolherPasta() {
-        const btn = document.getElementById('btn-alterar-pasta');
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Abrindo PC...';
-        try {
-            const res = await fetch('/api/select-directory', { method: 'POST' });
-            const data = await res.json();
-            if (data.directory) {
-                pastaAtual = data.directory;
-                atualizarExibicaoPasta(pastaAtual);
-                destacarPresetAtivo(pastaAtual);
-                showToast(`Pasta selecionada: ${pastaAtual}`, 'info', 2500);
-            }
-        } catch {
-            showToast('Erro ao abrir seletor de pastas.', 'error');
-        } finally {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-folder-tree"></i> Escolher Outra Pasta...';
-        }
-    }
 
     function toggleBotaoLimpar() {
         const input = document.getElementById('playlist-input');
