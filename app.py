@@ -132,43 +132,105 @@ def set_directory():
 
     return jsonify({'directory': current_download_dir}), 200
 
-def abrir_seletor_pastas_nativo(diretorio_inicial):
-    py_script = (
-        "import sys, tkinter as tk; "
-        "from tkinter import filedialog; "
-        "root = tk.Tk(); "
-        "root.overrideredirect(True); "
-        "root.geometry('1x1+0+0'); "
-        "root.attributes('-alpha', 0.0); "
-        "root.attributes('-topmost', True); "
-        "root.update(); "
-        "root.lift(); "
-        "root.focus_force(); "
-        "escolha = filedialog.askdirectory(initialdir=sys.argv[1], title='SoundPro - Selecionar Diretório', parent=root); "
-        "root.destroy(); "
-        "print(escolha or '', end='')"
-    )
+def _desktop_interativo_disponivel():
     try:
-        saida = subprocess.check_output(
+        import ctypes
+        u = ctypes.windll.user32
+        k = ctypes.windll.kernel32
+        dt = u.GetThreadDesktop(k.GetCurrentThreadId())
+        buf = ctypes.create_unicode_buffer(256)
+        if u.GetUserObjectInformationW(dt, 2, buf, 512, None):
+            return not buf.value.lower().startswith('exebox-')
+    except Exception:
+        pass
+    return True
+
+def abrir_seletor_pastas_nativo(diretorio_inicial):
+    if not _desktop_interativo_disponivel():
+        return diretorio_inicial, 'Servidor em sessão isolada: execute "python app.py" pelo seu terminal do Windows para abrir a janela de pastas.'
+
+    py_script = """
+import sys, ctypes, threading, time, tkinter as tk
+from tkinter import filedialog
+
+user32 = ctypes.windll.user32
+kernel32 = ctypes.windll.kernel32
+main_tid = kernel32.GetCurrentThreadId()
+current_pid = kernel32.GetCurrentProcessId()
+titulo = "Selecione a pasta de downloads"
+
+def trazer_para_frente():
+    EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    found = []
+    for _ in range(60):
+        time.sleep(0.05)
+        found.clear()
+        def cb(hwnd, lparam):
+            pid = ctypes.c_ulong()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value == current_pid and user32.IsWindowVisible(hwnd):
+                buf = ctypes.create_unicode_buffer(256)
+                user32.GetWindowTextW(hwnd, buf, 256)
+                if buf.value == titulo:
+                    found.append(hwnd)
+            return True
+        user32.EnumWindows(EnumWindowsProc(cb), 0)
+        if found:
+            dlg = found[0]
+            fg = user32.GetForegroundWindow()
+            fg_tid = user32.GetWindowThreadProcessId(fg, None) if fg else 0
+            cur_tid = kernel32.GetCurrentThreadId()
+            if fg_tid and fg_tid != cur_tid:
+                user32.AttachThreadInput(cur_tid, fg_tid, True)
+            if main_tid != cur_tid:
+                user32.AttachThreadInput(cur_tid, main_tid, True)
+            user32.ShowWindow(dlg, 9)
+            user32.SetWindowPos(dlg, -1, 0, 0, 0, 0, 0x0002 | 0x0001 | 0x0040)
+            user32.BringWindowToTop(dlg)
+            user32.SetForegroundWindow(dlg)
+            if main_tid != cur_tid:
+                user32.AttachThreadInput(cur_tid, main_tid, False)
+            if fg_tid and fg_tid != cur_tid:
+                user32.AttachThreadInput(cur_tid, fg_tid, False)
+            break
+
+threading.Thread(target=trazer_para_frente, daemon=True).start()
+
+root = tk.Tk()
+root.withdraw()
+root.wm_attributes('-topmost', 1)
+root.lift()
+root.focus_force()
+escolha = filedialog.askdirectory(parent=root, title=titulo, initialdir=sys.argv[1])
+root.destroy()
+print(escolha or '', end='')
+"""
+    try:
+        res = subprocess.run(
             [sys.executable, '-c', py_script, diretorio_inicial],
+            capture_output=True,
             text=True,
             encoding='utf-8',
             errors='replace',
-            timeout=120
-        ).strip()
+            timeout=60
+        )
+        saida = (res.stdout or '').strip()
         if saida and os.path.exists(saida):
-            return os.path.abspath(saida)
+            return os.path.abspath(saida), None
     except Exception:
         pass
-    return diretorio_inicial
+    return diretorio_inicial, None
 
 @app.route('/api/select-folder', methods=['POST'])
 def select_folder():
     global current_download_dir
-    escolhido = abrir_seletor_pastas_nativo(current_download_dir)
+    escolhido, warning = abrir_seletor_pastas_nativo(current_download_dir)
     if escolhido and os.path.exists(escolhido):
         current_download_dir = salvar_diretorio_config(escolhido)
-    return jsonify({'directory': current_download_dir}), 200
+    payload = {'directory': current_download_dir}
+    if warning:
+        payload['warning'] = warning
+    return jsonify(payload), 200
 
 @app.route('/api/playlist-info', methods=['GET'])
 def get_playlist_info():

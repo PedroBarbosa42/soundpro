@@ -1334,65 +1334,6 @@
             border-left-color: var(--danger);
         }
 
-        .dir-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding-top: 10px;
-            border-top: 1px solid var(--border);
-            flex-wrap: wrap;
-        }
-
-        .dir-info {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            min-width: 0;
-            flex: 1;
-        }
-
-        .dir-info i {
-            color: var(--accent-primary);
-            font-size: 13px;
-        }
-
-        .dir-path-text {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
-            color: var(--text-sub);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .btn-dir-select {
-            background: rgba(56, 189, 248, 0.12);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            color: var(--accent-primary);
-            padding: 6px 14px;
-            border-radius: 9px;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            transition: all 0.2s ease;
-            white-space: nowrap;
-        }
-
-        .btn-dir-select:hover:not(:disabled) {
-            background: var(--accent-gradient);
-            color: #03101c;
-            border-color: transparent;
-        }
-
-        .btn-dir-select:disabled {
-            opacity: 0.65;
-            cursor: wait;
-        }
-
         /* RESPONSIVIDADE */
         @media (max-width: 960px) {
             .welcome-bento,
@@ -1467,8 +1408,8 @@
                     <i class="fa-solid fa-film"></i> MP4 HD
                 </button>
             </div>
-            <button class="btn-open-folder" onclick="abrirPastaNoExplorer()" title="Abrir pasta atual no Windows Explorer">
-                <i class="fa-solid fa-folder-open"></i> Abrir Pasta
+            <button class="btn-open-folder" id="btn-select-folder" onclick="selecionarDiretorio()" title="Escolher pasta de downloads">
+                <i class="fa-solid fa-folder-open"></i> Pasta
             </button>
         </div>
     </header>
@@ -1484,16 +1425,6 @@
             </div>
             <button class="btn-primary-action" id="btn-carregar" onclick="carregarLink()">
                 <i class="fa-solid fa-bolt"></i> Analisar Mídia
-            </button>
-        </div>
-
-        <div class="dir-bar">
-            <div class="dir-info">
-                <i class="fa-solid fa-folder"></i>
-                <span class="dir-path-text" id="current-dir-path">Carregando...</span>
-            </div>
-            <button class="btn-dir-select" id="btn-select-folder" onclick="selecionarDiretorio()">
-                <i class="fa-solid fa-folder-open"></i> Diretório
             </button>
         </div>
     </section>
@@ -1726,30 +1657,32 @@
 
     setInterval(() => fetch('/api/heartbeat').catch(() => {}), 4000);
 
-    function atualizarExibicaoDiretorio(caminho) {
-        const el = document.getElementById('current-dir-path');
-        if (!el) return;
-        el.innerText = caminho || 'Não definida';
-        el.title = caminho || '';
-    }
-
     async function selecionarDiretorio() {
         const btn = document.getElementById('btn-select-folder');
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Abrindo...';
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 65000);
         try {
-            const res = await fetch('/api/select-folder', { method: 'POST' });
+            const res = await fetch('/api/select-folder', { method: 'POST', signal: controller.signal });
+            if (!res.ok) throw new Error('Falha ao selecionar diretório.');
             const data = await res.json();
-            if (data.directory) {
+            if (data.warning) {
+                showToast(data.warning, 'error', 6500);
+            } else if (data.directory) {
                 pastaAtual = data.directory;
-                atualizarExibicaoDiretorio(pastaAtual);
-                showToast(`Diretório: ${pastaAtual}`);
+                btn.title = `Pasta atual: ${pastaAtual}`;
+                showToast(`Pasta selecionada: ${pastaAtual}`);
             }
-        } catch {
-            showToast('Erro ao abrir seletor de diretório.', 'error');
+        } catch (err) {
+            const msg = err.name === 'AbortError'
+                ? 'Tempo esgotado ao aguardar seleção de pasta.'
+                : 'Erro ao abrir seletor de pasta.';
+            showToast(msg, 'error');
         } finally {
+            clearTimeout(timer);
             btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-folder-open"></i> Diretório';
+            btn.innerHTML = '<i class="fa-solid fa-folder-open"></i> Pasta';
         }
     }
 
@@ -1759,7 +1692,8 @@
             const res = await fetch('/api/get-directory');
             const data = await res.json();
             pastaAtual = data.directory || '';
-            atualizarExibicaoDiretorio(pastaAtual);
+            const btn = document.getElementById('btn-select-folder');
+            if (btn && pastaAtual) btn.title = `Pasta atual: ${pastaAtual}`;
         } catch {
             pastaAtual = '';
         }

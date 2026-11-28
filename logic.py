@@ -69,6 +69,79 @@ def sanitizar_nome(nome: str) -> str:
     limpo = re.sub(r'[\\/*?:"<>|]', '', str(nome or '')).strip()
     return limpo if limpo else 'Faixa'
 
+_NOISE_PATTERNS = re.compile(
+    r'\s*[\(\[]\s*(?:'
+    r'official\s*(?:music\s*)?video|official\s*audio|official\s*lyric\s*video|'
+    r'lyric\s*v[ií]deo|lyrics?|clipe\s*oficial|v[ií]deo\s*oficial|videoclipe\s*oficial|'
+    r'[aá]udio\s*oficial|tradu[cç][aã]o|visualizer|hd|4k|hq|audio|[aá]udio'
+    r')\s*[\)\]]',
+    re.IGNORECASE
+)
+
+def limpar_titulo_musica(texto: str) -> str:
+    limpo = _NOISE_PATTERNS.sub('', str(texto or '')).strip()
+    limpo = re.sub(r'\s{2,}', ' ', limpo)
+    return limpo.strip(' -–—|')
+
+def limpar_uploader(uploader: str) -> str:
+    u = str(uploader or '').strip()
+    if not u or u.lower() in ('desconhecido', 'unknown', 'youtube', 'artista'):
+        return ''
+    u = re.sub(r'\s*-\s*Topic$', '', u, flags=re.IGNORECASE).strip()
+    return u
+
+def extrair_artista_e_titulo(raw_title: str, uploader: str = ''):
+    titulo_sem_ruido = limpar_titulo_musica(raw_title)
+    canal = limpar_uploader(uploader)
+
+    partes = re.split(r'\s+[-–—|]\s+', titulo_sem_ruido, maxsplit=1)
+    if len(partes) == 2 and partes[0].strip() and partes[1].strip():
+        artista = partes[0].strip()
+        titulo = limpar_titulo_musica(partes[1].strip())
+        return artista, titulo or partes[1].strip()
+
+    return canal, titulo_sem_ruido or str(raw_title or '').strip()
+
+def buscar_metadados_itunes(termo: str):
+    if not termo:
+        return None
+    try:
+        resp = requests.get(
+            'https://itunes.apple.com/search',
+            params={'term': termo, 'media': 'music', 'entity': 'song', 'limit': 1},
+            timeout=4
+        )
+        if resp.status_code == 200:
+            results = resp.json().get('results') or []
+            if results:
+                item = results[0]
+                return {
+                    'artist': item.get('artistName') or '',
+                    'title': item.get('trackName') or '',
+                    'album': item.get('collectionName') or '',
+                }
+    except Exception:
+        pass
+    return None
+
+def enriquecer_metadados(track_data: dict) -> dict:
+    meta = dict(track_data or {})
+    artista, titulo = extrair_artista_e_titulo(meta.get('title', ''), meta.get('artist', ''))
+
+    if not artista:
+        itunes = buscar_metadados_itunes(titulo)
+        if itunes:
+            if itunes.get('artist'):
+                artista = itunes['artist']
+            if itunes.get('title') and not titulo:
+                titulo = itunes['title']
+            if itunes.get('album') and (not meta.get('album') or meta.get('album') == 'Single'):
+                meta['album'] = itunes['album']
+
+    meta['artist'] = artista
+    meta['title'] = titulo or meta.get('title') or 'Musica'
+    return meta
+
 def formatar_duracao(duration_sec) -> str:
     if not duration_sec:
         return "--:--"
@@ -170,16 +243,17 @@ def listar_musicas(url_ou_busca: str):
             if not video_id:
                 continue
 
-            title = item.get('title') or f'Faixa {idx + 1}'
-            uploader = item.get('uploader') or item.get('channel') or 'Desconhecido'
+            raw_title = item.get('title') or f'Faixa {idx + 1}'
+            raw_uploader = item.get('artist') or item.get('uploader') or item.get('channel') or ''
+            artista, titulo = extrair_artista_e_titulo(raw_title, raw_uploader)
             thumbnails = item.get('thumbnails') or []
             thumb_url = thumbnails[-1].get('url') if thumbnails else f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
 
             tracks_info.append({
                 'index': idx + 1,
                 'id': video_id,
-                'title': title,
-                'artist': uploader,
+                'title': titulo or raw_title,
+                'artist': artista or 'Artista',
                 'album': playlist_title,
                 'duration': formatar_duracao(item.get('duration')),
                 'thumbnail': thumb_url,
@@ -197,17 +271,18 @@ def listar_musicas(url_ou_busca: str):
         }
     else:
         video_id = info.get('id')
-        title = info.get('title') or 'Música'
-        uploader = info.get('uploader') or info.get('channel') or 'Desconhecido'
+        raw_title = info.get('title') or 'Música'
+        raw_uploader = info.get('artist') or info.get('uploader') or info.get('channel') or ''
+        artista, titulo = extrair_artista_e_titulo(raw_title, raw_uploader)
         thumbnails = info.get('thumbnails') or []
         thumb_url = thumbnails[-1].get('url') if thumbnails else f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
 
         tracks_info.append({
             'index': 1,
             'id': video_id,
-            'title': title,
-            'artist': uploader,
-            'album': 'Single',
+            'title': titulo or raw_title,
+            'artist': artista or 'Artista',
+            'album': info.get('album') or 'Single',
             'duration': formatar_duracao(info.get('duration')),
             'thumbnail': thumb_url,
             'url': f"https://www.youtube.com/watch?v={video_id}"
@@ -215,7 +290,7 @@ def listar_musicas(url_ou_busca: str):
 
         return {
             'is_single': True,
-            'title': title,
+            'title': titulo or raw_title,
             'track_count': 1,
             'tracks': tracks_info
         }
@@ -264,9 +339,19 @@ def baixar_midia_pro(track_data: dict, diretorio_destino: str = None, formato: s
     diretorio_destino = diretorio_destino or carregar_diretorio_config()
     os.makedirs(diretorio_destino, exist_ok=True)
 
-    artista_limpo = sanitizar_nome(track_data.get('artist', 'Artista'))
-    titulo_limpo = sanitizar_nome(track_data.get('title', 'Musica'))
-    nome_base = f"{artista_limpo} - {titulo_limpo}".strip(' -')
+    meta = enriquecer_metadados(track_data)
+    artista_val = meta.get('artist', '').strip()
+    titulo_limpo = sanitizar_nome(meta.get('title', 'Musica'))
+
+    if artista_val and artista_val.lower() not in ('desconhecido', 'artista', 'unknown'):
+        artista_limpo = sanitizar_nome(artista_val)
+        if titulo_limpo.lower().startswith(artista_limpo.lower() + ' -'):
+            nome_base = titulo_limpo
+        else:
+            nome_base = f"{artista_limpo} - {titulo_limpo}".strip(' -')
+    else:
+        nome_base = titulo_limpo
+
     if not nome_base:
         nome_base = f"faixa_{track_data.get('id', 'midia')}"
 
@@ -307,6 +392,6 @@ def baixar_midia_pro(track_data: dict, diretorio_destino: str = None, formato: s
         ydl.download([track_data['url']])
 
     if formato == 'mp3' and os.path.exists(caminho_final):
-        injetar_metadados_id3(caminho_final, track_data)
+        injetar_metadados_id3(caminho_final, meta)
 
     return caminho_final
