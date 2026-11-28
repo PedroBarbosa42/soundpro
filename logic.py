@@ -1,11 +1,40 @@
 import os
 import sys
 import re
+import json
 import shutil
 import requests
 import yt_dlp
 from mutagen.easyid3 import EasyID3
 from mutagen.id3 import ID3, APIC, ID3NoHeaderError
+
+CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config.json')
+
+def obter_diretorio_padrao() -> str:
+    music_dir = os.path.join(os.path.expanduser('~'), 'Music')
+    if os.path.exists(music_dir):
+        return os.path.normpath(music_dir)
+    fallback_dir = os.path.join(os.getcwd(), 'downloads')
+    os.makedirs(fallback_dir, exist_ok=True)
+    return os.path.normpath(fallback_dir)
+
+def carregar_diretorio_config() -> str:
+    try:
+        if os.path.exists(CONFIG_FILE):
+            with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            caminho = data.get('download_dir')
+            if caminho and os.path.exists(caminho) and os.path.isdir(caminho):
+                return os.path.normpath(caminho)
+    except Exception:
+        pass
+    return obter_diretorio_padrao()
+
+def salvar_diretorio_config(caminho: str) -> str:
+    norm = os.path.normpath(caminho)
+    with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
+        json.dump({'download_dir': norm}, f, ensure_ascii=False, indent=2)
+    return norm
 
 def obter_ffmpeg_dir():
     """
@@ -230,8 +259,9 @@ def injetar_metadados_id3(caminho_mp3: str, metadata: dict):
     except Exception:
         pass
 
-def baixar_midia_pro(track_data: dict, diretorio_destino: str, formato: str = 'mp3') -> str:
+def baixar_midia_pro(track_data: dict, diretorio_destino: str = None, formato: str = 'mp3') -> str:
     """Realiza o download em áudio puro MP3 (192kbps) ou vídeo MP4."""
+    diretorio_destino = diretorio_destino or carregar_diretorio_config()
     os.makedirs(diretorio_destino, exist_ok=True)
 
     artista_limpo = sanitizar_nome(track_data.get('artist', 'Artista'))

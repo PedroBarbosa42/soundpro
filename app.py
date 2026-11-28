@@ -20,17 +20,18 @@ from flask_cors import CORS
 flask.cli.show_server_banner = lambda *args: None
 logging.getLogger('werkzeug').setLevel(logging.ERROR)
 
-from logic import listar_musicas, baixar_midia_pro, FFMPEG_DIR
+from logic import (
+    listar_musicas,
+    baixar_midia_pro,
+    carregar_diretorio_config,
+    salvar_diretorio_config,
+    FFMPEG_DIR,
+)
 
 app = Flask(__name__, template_folder='templates')
 CORS(app)
 
-DEFAULT_DIR = os.path.join(os.path.expanduser('~'), 'Music')
-if os.path.exists(DEFAULT_DIR):
-    current_download_dir = DEFAULT_DIR
-else:
-    current_download_dir = os.path.join(os.getcwd(), 'downloads')
-    os.makedirs(current_download_dir, exist_ok=True)
+current_download_dir = carregar_diretorio_config()
 
 sessions = {}
 cancel_events = {}
@@ -122,124 +123,52 @@ def set_directory():
     if preset and preset in PRESET_DIRS:
         target = PRESET_DIRS[preset]
         if os.path.exists(target):
-            current_download_dir = os.path.normpath(target)
+            current_download_dir = salvar_diretorio_config(target)
             return jsonify({'directory': current_download_dir}), 200
 
     if custom and os.path.exists(custom):
-        current_download_dir = os.path.normpath(custom)
+        current_download_dir = salvar_diretorio_config(custom)
         return jsonify({'directory': current_download_dir}), 200
 
     return jsonify({'directory': current_download_dir}), 200
 
 def abrir_seletor_pastas_nativo(diretorio_inicial):
-    """
-    Abre o diálogo moderno do Windows Explorer (IFileDialog via Tkinter)
-    em um subprocesso dedicado, garantindo que a janela apareça em primeiro plano (TopMost)
-    acima do navegador.
-    """
+    py_script = (
+        "import sys, tkinter as tk; "
+        "from tkinter import filedialog; "
+        "root = tk.Tk(); "
+        "root.overrideredirect(True); "
+        "root.geometry('1x1+0+0'); "
+        "root.attributes('-alpha', 0.0); "
+        "root.attributes('-topmost', True); "
+        "root.update(); "
+        "root.lift(); "
+        "root.focus_force(); "
+        "escolha = filedialog.askdirectory(initialdir=sys.argv[1], title='SoundPro - Selecionar Diretório', parent=root); "
+        "root.destroy(); "
+        "print(escolha or '', end='')"
+    )
     try:
-        py_script = """
-import sys
-import tkinter as tk
-from tkinter import filedialog
-
-root = tk.Tk()
-root.overrideredirect(True)
-root.geometry("1x1+0+0")
-root.attributes('-alpha', 0.0)
-root.attributes('-topmost', True)
-root.update()
-root.lift()
-root.focus_force()
-
-escolha = filedialog.askdirectory(
-    initialdir=sys.argv[1],
-    title="SoundPro - Selecionar Pasta de Destino",
-    parent=root
-)
-root.destroy()
-if escolha:
-    print(escolha, end='')
-"""
-        res = subprocess.run(
+        saida = subprocess.check_output(
             [sys.executable, '-c', py_script, diretorio_inicial],
-            capture_output=True,
             text=True,
             encoding='utf-8',
             errors='replace',
             timeout=120
-        )
-        escolha = (res.stdout or '').strip()
-        if escolha and os.path.exists(escolha):
-            return os.path.normpath(escolha)
-        if res.returncode == 0 and escolha == '':
-            return diretorio_inicial
+        ).strip()
+        if saida and os.path.exists(saida):
+            return os.path.abspath(saida)
     except Exception:
         pass
-
     return diretorio_inicial
 
-@app.route('/api/select-directory', methods=['POST'])
-def select_directory():
+@app.route('/api/select-folder', methods=['POST'])
+def select_folder():
     global current_download_dir
-    caminho = abrir_seletor_pastas_nativo(current_download_dir)
-    if caminho:
-        current_download_dir = os.path.normpath(caminho)
+    escolhido = abrir_seletor_pastas_nativo(current_download_dir)
+    if escolhido and os.path.exists(escolhido):
+        current_download_dir = salvar_diretorio_config(escolhido)
     return jsonify({'directory': current_download_dir}), 200
-
-@app.route('/api/browse-folders', methods=['GET'])
-def browse_folders():
-    """Lista pastas reais do computador para navegação direta pela interface web."""
-    req_path = request.args.get('path', '').strip()
-    if not req_path or not os.path.exists(req_path) or not os.path.isdir(req_path):
-        target = current_download_dir if os.path.exists(current_download_dir) else USER_HOME
-    else:
-        target = os.path.normpath(req_path)
-
-    parent = os.path.dirname(target)
-    if parent == target:
-        parent = ''
-
-    folders = []
-    try:
-        with os.scandir(target) as it:
-            for entry in it:
-                if entry.is_dir(follow_symlinks=False):
-                    name = entry.name
-                    if name.startswith('.') or name.startswith('$'):
-                        continue
-                    folders.append({
-                        'name': name,
-                        'path': os.path.normpath(entry.path)
-                    })
-        folders.sort(key=lambda x: x['name'].lower())
-    except PermissionError:
-        return jsonify({'error': 'Sem permissão para acessar esta pasta.'}), 403
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
-
-    drives = []
-    for letter in 'CDEFGHIJKLMNOPQRSTUVWXYZ':
-        drive_path = f"{letter}:\\"
-        if os.path.exists(drive_path):
-            drives.append({'name': f"Disco ({letter}:)", 'path': drive_path})
-
-    shortcuts = [
-        {'name': 'Músicas', 'path': PRESET_DIRS['music']},
-        {'name': 'Downloads', 'path': PRESET_DIRS['downloads']},
-        {'name': 'Desktop', 'path': PRESET_DIRS['desktop']},
-        {'name': 'Usuário', 'path': USER_HOME},
-    ]
-    shortcuts = [s for s in shortcuts if os.path.exists(s['path'])]
-
-    return jsonify({
-        'current_path': target,
-        'parent_path': parent,
-        'folders': folders,
-        'shortcuts': shortcuts,
-        'drives': drives,
-        'selected_dir': current_download_dir
-    }), 200
 
 @app.route('/api/playlist-info', methods=['GET'])
 def get_playlist_info():
