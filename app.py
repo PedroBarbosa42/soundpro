@@ -16,30 +16,13 @@ from flask import Flask, request, jsonify, render_template, Response, send_file
 import flask.cli
 from flask_cors import CORS
 
-# --- REDIRECIONAMENTO SEGURO DE FLUXOS ---
-# Apenas redireciona se os descritores não existirem (ex: compilado no PyInstaller com console=False)
-if getattr(sys, 'frozen', False) and getattr(sys, 'stdout', None) is None:
-    try:
-        devnull_w = open(os.devnull, 'w', encoding='utf-8')
-        devnull_r = open(os.devnull, 'r', encoding='utf-8')
-        sys.stdout = devnull_w
-        sys.stderr = devnull_w
-        sys.stdin = devnull_r
-    except Exception:
-        pass
-
 # Desativa logs verbosos do Werkzeug
 flask.cli.show_server_banner = lambda *args: None
 logging.getLogger('werkzeug').setLevel(logging.ERROR)
 
 from logic import listar_musicas, baixar_midia_pro, FFMPEG_DIR
 
-if getattr(sys, 'frozen', False):
-    template_folder = os.path.join(getattr(sys, '_MEIPASS', ''), 'templates')
-    app = Flask(__name__, template_folder=template_folder)
-else:
-    app = Flask(__name__, template_folder='templates')
-
+app = Flask(__name__, template_folder='templates')
 CORS(app)
 
 DEFAULT_DIR = os.path.join(os.path.expanduser('~'), 'Music')
@@ -62,7 +45,7 @@ shutdown_timer = None
 @app.route('/favicon.ico')
 @app.route('/templates/icone.ico')
 def favicon():
-    base_dir = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
+    base_dir = os.path.dirname(os.path.abspath(__file__))
     ico_path = os.path.join(base_dir, 'templates', 'icone.ico')
     if os.path.exists(ico_path):
         return send_file(ico_path, mimetype='image/x-icon')
@@ -150,55 +133,47 @@ def set_directory():
 
 def abrir_seletor_pastas_nativo(diretorio_inicial):
     """
-    Abre o diálogo nativo do Windows instantaneamente (~0.1s)
-    e força a janela a ficar visível em primeiro plano (TopMost).
+    Abre o diálogo moderno do Windows Explorer (IFileDialog via Tkinter)
+    em um subprocesso dedicado, garantindo que a janela apareça em primeiro plano (TopMost)
+    acima do navegador.
     """
-    # 1. Tkinter com TopMost forçado (ultra rápido: ~100ms)
     try:
-        import tkinter as tk
-        from tkinter import filedialog
-        root = tk.Tk()
-        root.withdraw()
-        root.wm_attributes('-topmost', 1)
-        root.focus_force()
-        escolha = filedialog.askdirectory(
-            initialdir=diretorio_inicial,
-            title="SoundPro - Selecione a pasta de destino",
-            parent=root
-        )
-        root.destroy()
-        if escolha and os.path.exists(escolha):
-            return os.path.normpath(escolha)
-        if escolha == '':  # Usuário clicou em cancelar
-            return diretorio_inicial
-    except Exception:
-        pass
+        py_script = """
+import sys
+import tkinter as tk
+from tkinter import filedialog
 
-    # 2. Fallback PowerShell com janela TopMost garantida em primeiro plano
-    try:
-        ps_code = f"""
-        [void][System.Reflection.Assembly]::LoadWithPartialName('System.Windows.Forms')
-        $form = New-Object System.Windows.Forms.Form
-        $form.TopMost = $true
-        $form.StartPosition = 'CenterScreen'
-        $f = New-Object System.Windows.Forms.FolderBrowserDialog
-        $f.Description = 'SoundPro - Selecione a pasta de destino'
-        $f.SelectedPath = '{diretorio_inicial}'
-        $f.ShowNewFolderButton = $true
-        if ($f.ShowDialog($form) -eq [System.Windows.Forms.DialogResult]::OK) {{
-            Write-Output $f.SelectedPath
-        }}
-        $form.Dispose()
-        """
+root = tk.Tk()
+root.overrideredirect(True)
+root.geometry("1x1+0+0")
+root.attributes('-alpha', 0.0)
+root.attributes('-topmost', True)
+root.update()
+root.lift()
+root.focus_force()
+
+escolha = filedialog.askdirectory(
+    initialdir=sys.argv[1],
+    title="SoundPro - Selecionar Pasta de Destino",
+    parent=root
+)
+root.destroy()
+if escolha:
+    print(escolha, end='')
+"""
         res = subprocess.run(
-            ['powershell', '-NoProfile', '-Command', ps_code],
+            [sys.executable, '-c', py_script, diretorio_inicial],
             capture_output=True,
             text=True,
-            timeout=40
+            encoding='utf-8',
+            errors='replace',
+            timeout=120
         )
-        escolha = res.stdout.strip()
+        escolha = (res.stdout or '').strip()
         if escolha and os.path.exists(escolha):
             return os.path.normpath(escolha)
+        if res.returncode == 0 and escolha == '':
+            return diretorio_inicial
     except Exception:
         pass
 
@@ -286,7 +261,10 @@ def start_batch():
                         'status': 'downloading',
                         'current': i + 1,
                         'total': total,
+                        'track_id': track.get('id'),
                         'track_title': track.get('title'),
+                        'track_artist': track.get('artist'),
+                        'track_thumbnail': track.get('thumbnail'),
                         'format': formato.upper(),
                         'percent': int(((i) / total) * 100)
                     })
@@ -296,12 +274,20 @@ def start_batch():
                         'status': 'track_finished',
                         'current': i + 1,
                         'total': total,
+                        'track_id': track.get('id'),
                         'track_title': track.get('title'),
                         'filename': nome_arquivo,
                         'download_url': f"/api/download-file?filename={urllib.parse.quote(nome_arquivo)}"
                     })
-                except Exception:
-                    pass
+                except Exception as err:
+                    q.put({
+                        'status': 'track_error',
+                        'current': i + 1,
+                        'total': total,
+                        'track_id': track.get('id'),
+                        'track_title': track.get('title'),
+                        'message': str(err)
+                    })
 
             if not cancel_event.is_set():
                 q.put({

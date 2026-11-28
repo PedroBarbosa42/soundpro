@@ -3,1196 +3,1357 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#121212">
-    <title>SoundPro</title>
+    <meta name="theme-color" content="#090b10">
+    <title>SoundPro — Audio & Media Deck</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
-            --spotify-green: #1ed760;
-            --spotify-green-hover: #1fdf64;
-            --spotify-green-active: #169c46;
-            --bg-black: #000000;
-            --bg-base: #121212;
-            --bg-elevated: #181818;
-            --bg-highlight: #242424;
-            --bg-press: #2a2a2a;
-            --text-main: #ffffff;
-            --text-sub: #b3b3b3;
-            --text-muted: #727272;
-            --border-subtle: #282828;
-            --danger: #e91e63;
-            --danger-hover: #ff3370;
-            --player-height: 88px;
-            --sidebar-width: 280px;
+            --bg-canvas: #080a0f;
+            --bg-surface: rgba(17, 21, 31, 0.78);
+            --bg-card: rgba(23, 28, 41, 0.72);
+            --bg-card-hover: rgba(31, 38, 56, 0.88);
+            --bg-input: rgba(12, 15, 23, 0.9);
+            --accent-primary: #38bdf8;
+            --accent-secondary: #818cf8;
+            --accent-gradient: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --success: #34d399;
+            --danger: #fb7185;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --text-muted: #64748b;
+            --border: rgba(148, 163, 184, 0.14);
+            --border-strong: rgba(56, 189, 248, 0.38);
+            --radius-xl: 22px;
+            --radius-lg: 16px;
+            --radius-md: 12px;
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'CircularSp', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             -webkit-font-smoothing: antialiased;
         }
 
+        h1, h2, h3, .brand-name {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+        }
+
         body {
-            background-color: var(--bg-black);
+            background-color: var(--bg-canvas);
             color: var(--text-main);
-            height: 100vh;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            user-select: none;
+            min-height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
         }
 
-        /* LAYOUT PRINCIPAL (SPOTIFY DESKTOP) */
-        .app-layout {
-            display: grid;
-            grid-template-columns: var(--sidebar-width) 1fr;
-            height: calc(100vh - var(--player-height));
+        /* FUNDO AURORA AMBIENTE */
+        .ambient-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
             overflow: hidden;
-            gap: 8px;
-            padding: 8px 8px 0 8px;
-            background-color: var(--bg-black);
         }
 
-        /* BARRA LATERAL */
-        .sidebar {
-            background-color: var(--bg-base);
-            border-radius: 8px;
+        .ambient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(110px);
+            opacity: 0.28;
+        }
+
+        .orb-1 {
+            width: 520px;
+            height: 520px;
+            background: #0284c7;
+            top: -160px;
+            left: -120px;
+        }
+
+        .orb-2 {
+            width: 480px;
+            height: 480px;
+            background: #6366f1;
+            bottom: -140px;
+            right: -100px;
+        }
+
+        .orb-3 {
+            width: 340px;
+            height: 340px;
+            background: #0ea5e9;
+            top: 40%;
+            left: 48%;
+            opacity: 0.12;
+        }
+
+        .grid-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: radial-gradient(ellipse at center, black 35%, transparent 85%);
+        }
+
+        /* CONTAINER PRINCIPAL */
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 18px 24px 130px 24px;
             display: flex;
             flex-direction: column;
-            overflow: hidden;
-            padding: 20px 16px;
+            gap: 22px;
+        }
+
+        /* HEADER SUPERIOR FLUTUANTE */
+        .top-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             gap: 16px;
+            padding: 12px 18px;
+            background: var(--bg-surface);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+            position: sticky;
+            top: 14px;
+            z-index: 100;
+            flex-wrap: wrap;
         }
 
         .brand {
             display: flex;
             align-items: center;
-            gap: 10px;
-            padding: 0 8px;
+            gap: 12px;
             cursor: pointer;
         }
 
-        .brand i {
-            color: var(--spotify-green);
-            font-size: 28px;
-            filter: drop-shadow(0 0 10px rgba(30, 215, 96, 0.4));
-        }
-
-        .brand-text {
-            font-size: 1.4rem;
-            font-weight: 800;
-            letter-spacing: -0.5px;
-            color: #fff;
-        }
-
-        .brand-text span {
-            color: var(--spotify-green);
-        }
-
-        .nav-group {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            padding: 10px 12px;
-            border-radius: 6px;
-            color: var(--text-sub);
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            text-decoration: none;
-        }
-
-        .nav-item i {
-            font-size: 18px;
-        }
-
-        .nav-item:hover, .nav-item.active {
-            color: var(--text-main);
-            background-color: var(--bg-highlight);
-        }
-
-        .nav-item.active i {
-            color: var(--spotify-green);
-        }
-
-        .sidebar-section {
-            background-color: var(--bg-elevated);
-            border-radius: 8px;
-            padding: 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            border: 1px solid var(--border-subtle);
-        }
-
-        .sidebar-section-title {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--text-sub);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .dir-box {
-            background: #141414;
-            border: 1px solid #2a2a2a;
-            border-radius: 6px;
-            padding: 8px 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .dir-label {
-            font-size: 10px;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            font-weight: 700;
-        }
-
-        .dir-path {
-            font-family: monospace;
-            font-size: 11px;
-            color: #fff;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        /* PRESETS RÁPIDOS DE PASTA (INSTANTÂNEOS) */
-        .quick-presets {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 6px;
-        }
-
-        .btn-preset {
-            background-color: #1a1a1a;
-            color: var(--text-sub);
-            border: 1px solid #282828;
-            padding: 7px 4px;
-            border-radius: 6px;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            transition: all 0.15s ease;
-        }
-
-        .btn-preset i {
-            font-size: 13px;
-        }
-
-        .btn-preset:hover {
-            background-color: #282828;
-            color: #fff;
-            border-color: #404040;
-        }
-
-        .btn-preset.active {
-            background-color: rgba(30, 215, 96, 0.15);
-            color: var(--spotify-green);
-            border-color: var(--spotify-green);
-        }
-
-        .btn-change-folder {
-            background-color: #282828;
-            color: #fff;
-            border: none;
-            padding: 8px 12px;
-            border-radius: 500px;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.35);
             display: flex;
             align-items: center;
             justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+        }
+
+        .brand-logo img {
+            width: 30px;
+            height: 30px;
+            object-fit: contain;
+        }
+
+        .brand-name {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
             gap: 8px;
-            transition: all 0.2s ease;
         }
 
-        .btn-change-folder:hover {
-            background-color: #3e3e3e;
-            transform: scale(1.02);
+        .brand-name span {
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
-        .btn-change-folder:disabled {
-            opacity: 0.6;
-            cursor: wait;
+        .brand-tag {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.12);
+            color: var(--accent-primary);
+            border: 1px solid rgba(56, 189, 248, 0.28);
         }
 
-        .format-pills {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            background-color: #141414;
-            border: 1px solid #2a2a2a;
-            border-radius: 500px;
-            padding: 3px;
-            gap: 4px;
+        .nav-tabs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(8, 10, 15, 0.6);
+            padding: 4px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
         }
 
-        .format-pill {
+        .nav-tab {
             background: transparent;
             border: none;
             color: var(--text-sub);
-            padding: 7px 0;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-main);
+        }
+
+        .nav-tab.active {
+            background: var(--accent-gradient);
+            color: #04111d;
+            font-weight: 700;
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+
+        .top-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .format-switch {
+            display: flex;
+            align-items: center;
+            background: rgba(8, 10, 15, 0.65);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px;
+            gap: 4px;
+        }
+
+        .fmt-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-sub);
+            padding: 7px 14px;
+            border-radius: 999px;
             font-size: 12px;
             font-weight: 700;
-            border-radius: 500px;
             cursor: pointer;
-            transition: all 0.2s ease;
-            text-align: center;
-        }
-
-        .format-pill.active {
-            background-color: var(--spotify-green);
-            color: #000;
-            font-weight: 800;
-        }
-
-        .features-badge {
-            margin-top: auto;
             display: flex;
-            flex-direction: column;
+            align-items: center;
             gap: 6px;
-            font-size: 11px;
-            color: var(--text-muted);
-            padding: 0 4px;
+            transition: all 0.2s ease;
         }
 
-        .features-badge div {
+        .fmt-btn.active {
+            background: rgba(56, 189, 248, 0.16);
+            color: var(--accent-primary);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+
+        .btn-open-folder {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 9px 16px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
             display: flex;
             align-items: center;
             gap: 8px;
-        }
-
-        .features-badge i {
-            color: var(--spotify-green);
-            font-size: 10px;
-        }
-
-        /* CONTEÚDO PRINCIPAL (MAIN VIEW) */
-        .main-view {
-            background-color: var(--bg-base);
-            border-radius: 8px;
-            overflow-y: auto;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .main-view::-webkit-scrollbar {
-            width: 12px;
-        }
-
-        .main-view::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .main-view::-webkit-scrollbar-thumb {
-            background-color: rgba(255, 255, 255, 0.2);
-            border-radius: 6px;
-        }
-
-        .main-view::-webkit-scrollbar-thumb:hover {
-            background-color: rgba(255, 255, 255, 0.35);
-        }
-
-        /* BARRA SUPERIOR */
-        .topbar {
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            background-color: rgba(18, 18, 18, 0.9);
-            backdrop-filter: blur(16px);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 14px 28px;
-            gap: 20px;
-        }
-
-        .search-container {
-            display: flex;
-            align-items: center;
-            background-color: #242424 !important;
-            border: 1px solid #333333;
-            border-radius: 500px;
-            padding: 4px 6px 4px 16px;
-            width: 100%;
-            max-width: 620px;
             transition: all 0.2s ease;
         }
 
-        .search-container:focus-within {
-            border-color: #fff;
-            background-color: #2a2a2a !important;
+        .btn-open-folder i {
+            color: var(--accent-primary);
         }
 
-        .search-container i.search-icon {
-            color: var(--text-sub);
+        .btn-open-folder:hover {
+            background: rgba(56, 189, 248, 0.14);
+            border-color: var(--border-strong);
+            transform: translateY(-1px);
+        }
+
+        /* BARRA DE COMANDO (BUSCA + DESTINO) */
+        .command-panel {
+            background: var(--bg-surface);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.3);
+        }
+
+        .search-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 260px;
+            display: flex;
+            align-items: center;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 6px 8px 6px 18px;
+            transition: all 0.25s ease;
+        }
+
+        .search-box:focus-within {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+        }
+
+        .search-box i.search-ico {
+            color: var(--accent-primary);
             font-size: 16px;
             margin-right: 12px;
         }
 
-        .search-container input {
+        .search-box input {
             flex: 1;
-            background: transparent !important;
-            background-color: transparent !important;
-            border: none !important;
-            outline: none !important;
-            color: #ffffff !important;
-            font-size: 14px;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-main);
+            font-size: 14.5px;
             font-weight: 500;
-            box-shadow: none !important;
-            -webkit-appearance: none;
-            appearance: none;
+            padding: 8px 0;
         }
 
-        .search-container input::placeholder {
-            color: #888888;
+        .search-box input::placeholder {
+            color: var(--text-muted);
         }
 
-        .search-container input:-webkit-autofill,
-        .search-container input:-webkit-autofill:hover, 
-        .search-container input:-webkit-autofill:focus,
-        .search-container input:-webkit-autofill:active {
-            -webkit-text-fill-color: #ffffff !important;
-            -webkit-box-shadow: 0 0 0px 1000px #242424 inset !important;
-            box-shadow: 0 0 0px 1000px #242424 inset !important;
-            transition: background-color 5000s ease-in-out 0s;
+        .kbd-shortcut {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            padding: 3px 7px;
+            border-radius: 6px;
+            margin-right: 8px;
         }
 
-        .btn-clear-search {
+        .search-box:focus-within .kbd-shortcut {
+            display: none;
+        }
+
+        .btn-clear {
             background: none;
             border: none;
-            color: #888;
-            font-size: 16px;
+            color: var(--text-muted);
+            font-size: 15px;
+            padding: 6px 10px;
             cursor: pointer;
-            padding: 4px 8px;
             display: none;
-            transition: color 0.15s;
         }
 
-        .btn-clear-search:hover {
-            color: #fff;
+        .btn-clear:hover {
+            color: var(--text-main);
         }
 
-        .btn-analyze {
-            background-color: var(--spotify-green);
-            color: #000;
+        .btn-primary-action {
+            background: var(--accent-gradient);
+            color: #03101c;
             border: none;
-            padding: 8px 20px;
-            border-radius: 500px;
-            font-size: 13px;
-            font-weight: 700;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            font-weight: 800;
             cursor: pointer;
             display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 20px var(--accent-glow);
+            white-space: nowrap;
+        }
+
+        .btn-primary-action:hover {
+            transform: translateY(-1px) scale(1.02);
+            box-shadow: 0 8px 26px rgba(56, 189, 248, 0.38);
+        }
+
+        .btn-primary-action:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* BARRA DE DESTINO INTEGRADA */
+        .destination-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+
+        .dest-current {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .dest-badge {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--accent-primary);
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            padding: 4px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+
+        .dest-path {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-sub);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .dest-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-preset {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            color: var(--text-sub);
+            padding: 6px 12px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.18s ease;
+        }
+
+        .btn-preset:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .btn-preset.active {
+            background: rgba(56, 189, 248, 0.14);
+            color: var(--accent-primary);
+            border-color: var(--border-strong);
+        }
+
+        .btn-browse-pc {
+            background: rgba(129, 140, 248, 0.14);
+            border: 1px solid rgba(129, 140, 248, 0.35);
+            color: #c7d2fe;
+            padding: 6px 14px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-browse-pc:hover {
+            background: rgba(129, 140, 248, 0.25);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        .btn-browse-pc:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        /* TELA INICIAL BENTO */
+        .welcome-bento {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 18px;
+            animation: fadeSlide 0.35s ease;
+        }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .bento-hero {
+            background: linear-gradient(145deg, rgba(17, 24, 39, 0.88) 0%, rgba(15, 23, 42, 0.72) 100%);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 22px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bento-hero::after {
+            content: '';
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            right: -60px;
+            top: -60px;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.18), transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(52, 211, 153, 0.12);
+            border: 1px solid rgba(52, 211, 153, 0.28);
+            color: var(--success);
+            font-size: 11.5px;
+            font-weight: 700;
+            width: fit-content;
+        }
+
+        .bento-hero h1 {
+            font-size: clamp(1.8rem, 2.8vw, 2.5rem);
+            line-height: 1.15;
+            letter-spacing: -0.8px;
+            margin-top: 8px;
+        }
+
+        .bento-hero p {
+            color: var(--text-sub);
+            font-size: 14.5px;
+            line-height: 1.6;
+            max-width: 540px;
+            margin-top: 10px;
+        }
+
+        .quick-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .quick-tags-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-right: 4px;
+        }
+
+        .tag-chip {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
             align-items: center;
             gap: 6px;
             transition: all 0.2s ease;
-            white-space: nowrap;
         }
 
-        .btn-analyze:hover {
-            background-color: var(--spotify-green-hover);
-            transform: scale(1.04);
+        .tag-chip i {
+            color: var(--accent-primary);
+            font-size: 11px;
         }
 
-        .btn-analyze:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            transform: none;
+        .tag-chip:hover {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: var(--border-strong);
+            transform: translateY(-2px);
         }
 
-        .view-switchers {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .view-btn {
-            background-color: transparent;
-            border: none;
-            color: var(--text-sub);
-            font-size: 16px;
-            padding: 8px;
-            border-radius: 50%;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        .view-btn.active, .view-btn:hover {
-            color: #fff;
-            background-color: var(--bg-highlight);
-        }
-
-        /* HERO HEADER (PLAYLIST / MÚSICA DETECTADA) */
-        .hero-banner {
-            background: linear-gradient(180deg, #1b3d22 0%, #121212 100%);
-            padding: 28px 28px 20px 28px;
-            display: flex;
-            align-items: flex-end;
-            gap: 28px;
-        }
-
-        .hero-cover-box {
-            width: 190px;
-            height: 190px;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.65);
-            background-color: #242424;
-            flex-shrink: 0;
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .hero-cover {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .hero-info {
+        .bento-side {
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            overflow: hidden;
-        }
-
-        .hero-type {
-            font-size: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--text-sub);
-        }
-
-        .hero-title {
-            font-size: 2.8rem;
-            font-weight: 900;
-            letter-spacing: -1px;
-            line-height: 1.1;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            color: #fff;
-        }
-
-        .hero-meta {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 14px;
-            color: var(--text-sub);
-            font-weight: 600;
-        }
-
-        .hero-meta span.dot {
-            font-size: 8px;
-        }
-
-        .hero-meta span.highlight {
-            color: #fff;
-        }
-
-        /* BARRA DE AÇÃO DA PLAYLIST */
-        .action-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 16px 28px;
-            gap: 20px;
-        }
-
-        .action-left {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-
-        .btn-play-all {
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            background-color: var(--spotify-green);
-            color: #000;
-            border: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            cursor: pointer;
-            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
-            transition: all 0.2s cubic-bezier(0.3, 0, 0, 1);
-        }
-
-        .btn-play-all:hover {
-            background-color: var(--spotify-green-hover);
-            transform: scale(1.06);
-        }
-
-        .btn-play-all:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .action-btn-pill {
-            background-color: transparent;
-            border: 1px solid var(--text-sub);
-            color: #fff;
-            padding: 8px 18px;
-            border-radius: 500px;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        .action-btn-pill:hover {
-            border-color: #fff;
-            transform: scale(1.02);
-        }
-
-        .filter-input {
-            background-color: var(--bg-highlight);
-            border: 1px solid transparent;
-            border-radius: 500px;
-            padding: 8px 16px;
-            color: #fff;
-            font-size: 13px;
-            width: 220px;
-            outline: none;
-            transition: 0.2s;
-        }
-
-        .filter-input:focus {
-            border-color: #fff;
-        }
-
-        /* TABELA DE MÚSICAS ESTILO SPOTIFY */
-        .content-area {
-            padding: 0 28px 40px 28px;
-        }
-
-        .track-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 14px;
-        }
-
-        .track-table th {
-            color: var(--text-sub);
-            text-align: left;
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            padding: 8px 12px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .track-table th.center, .track-table td.center {
-            text-align: center;
-        }
-
-        .track-row {
-            border-radius: 6px;
-            transition: background-color 0.2s ease;
-            cursor: pointer;
-        }
-
-        .track-row:hover {
-            background-color: rgba(255, 255, 255, 0.08);
-        }
-
-        .track-row td {
-            padding: 8px 12px;
-            vertical-align: middle;
-            color: var(--text-sub);
-        }
-
-        .col-index {
-            width: 45px;
-            color: var(--text-sub);
-            font-size: 14px;
-            position: relative;
-        }
-
-        .index-number {
-            display: inline;
-        }
-
-        .btn-row-dl {
-            display: none;
-            background: none;
-            border: none;
-            color: #fff;
-            font-size: 15px;
-            cursor: pointer;
-            padding: 4px;
-            transition: color 0.15s ease;
-        }
-
-        .btn-row-dl:hover {
-            color: var(--spotify-green);
-        }
-
-        .track-row:hover .index-number {
-            display: none;
-        }
-
-        .track-row:hover .btn-row-dl {
-            display: inline-block;
-        }
-
-        .track-main-info {
-            display: flex;
-            align-items: center;
             gap: 14px;
         }
 
-        .track-thumb {
-            width: 44px;
-            height: 44px;
-            border-radius: 4px;
-            object-fit: cover;
-            background-color: #242424;
-            flex-shrink: 0;
-        }
-
-        .track-text-box {
+        .bento-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
             display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .track-name {
-            color: #fff;
-            font-weight: 600;
-            font-size: 14px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .track-row:hover .track-name {
-            color: var(--spotify-green);
-        }
-
-        .track-artist {
-            color: var(--text-sub);
-            font-size: 12px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .track-album {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 200px;
-        }
-
-        .track-duration {
-            font-variant-numeric: tabular-nums;
-            font-size: 13px;
-        }
-
-        .btn-quick-download {
-            background-color: #242424;
-            color: #fff;
-            border: 1px solid #333;
-            padding: 6px 14px;
-            border-radius: 500px;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
+            align-items: flex-start;
+            gap: 14px;
             transition: all 0.2s ease;
         }
 
-        .btn-quick-download:hover {
-            background-color: var(--spotify-green);
-            color: #000;
-            border-color: var(--spotify-green);
+        .bento-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-strong);
+            transform: translateY(-2px);
         }
 
-        /* GRID VIEW (CARDS) */
-        .cards-grid {
-            display: none;
-            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-            gap: 20px;
-            padding-top: 10px;
-        }
-
-        .spotify-card {
-            background-color: var(--bg-elevated);
-            padding: 14px;
-            border-radius: 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            transition: all 0.25s ease;
-            position: relative;
-            cursor: pointer;
-        }
-
-        .spotify-card:hover {
-            background-color: var(--bg-highlight);
-            transform: translateY(-4px);
-        }
-
-        .card-img-wrapper {
-            position: relative;
-            width: 100%;
-            aspect-ratio: 1/1;
-            border-radius: 6px;
-            overflow: hidden;
-            background-color: #242424;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-        }
-
-        .card-img-wrapper img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .card-hover-play {
-            position: absolute;
-            bottom: 10px;
-            right: 10px;
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            background-color: var(--spotify-green);
-            color: #000;
-            border: none;
+        .bento-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            background: rgba(56, 189, 248, 0.12);
+            color: var(--accent-primary);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 18px;
-            box-shadow: 0 8px 16px rgba(0,0,0,0.4);
-            opacity: 0;
-            transform: translateY(8px);
-            transition: all 0.25s ease;
-            cursor: pointer;
+            font-size: 17px;
+            flex-shrink: 0;
         }
 
-        .spotify-card:hover .card-hover-play {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .card-hover-play:hover {
-            background-color: var(--spotify-green-hover);
-            transform: scale(1.08);
-        }
-
-        .card-title {
-            font-size: 14px;
+        .bento-card h3 {
+            font-size: 14.5px;
             font-weight: 700;
-            color: #fff;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            margin-bottom: 4px;
         }
 
-        .card-sub {
-            font-size: 12px;
+        .bento-card p {
+            font-size: 12.5px;
             color: var(--text-sub);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            line-height: 1.45;
         }
 
-        /* ESTADO INICIAL VAZIO */
-        .welcome-view {
-            padding: 40px 28px;
-            display: flex;
+        /* HISTÓRICO RECENTE */
+        .recent-bar {
+            grid-column: 1 / -1;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px 20px;
+            display: none;
             flex-direction: column;
-            gap: 30px;
+            gap: 10px;
         }
 
-        .welcome-hero {
-            background: linear-gradient(135deg, #1b3d22 0%, #0d2012 100%);
-            border-radius: 12px;
-            padding: 36px 32px;
+        .recent-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            position: relative;
-            overflow: hidden;
-            border: 1px solid rgba(30, 215, 96, 0.2);
         }
 
-        .welcome-hero-content {
-            max-width: 600px;
-            z-index: 2;
+        .recent-header h3 {
+            font-size: 13.5px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-main);
         }
 
-        .welcome-hero-content h2 {
-            font-size: 2.2rem;
-            font-weight: 800;
-            margin-bottom: 10px;
-            letter-spacing: -0.5px;
+        .recent-header h3 i {
+            color: var(--accent-primary);
         }
 
-        .welcome-hero-content p {
-            color: var(--text-sub);
-            font-size: 15px;
-            line-height: 1.5;
+        .btn-clear-hist {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 12px;
+            cursor: pointer;
         }
 
-        .welcome-hero-bg-icon {
-            position: absolute;
-            right: 20px;
-            bottom: -20px;
-            font-size: 180px;
-            color: rgba(30, 215, 96, 0.08);
-            transform: rotate(-15deg);
+        .btn-clear-hist:hover {
+            color: var(--danger);
         }
 
-        .quick-tips-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 16px;
+        .recent-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
         }
 
-        .quick-tip-card {
-            background-color: var(--bg-elevated);
-            border-radius: 8px;
+        /* SKELETON */
+        .skeleton-deck {
+            display: none;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+        }
+
+        .sk-box {
+            background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.4s infinite;
+            border-radius: var(--radius-lg);
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* WORKSPACE DE RESULTADOS (SPLIT DECK) */
+        .results-deck {
+            display: none;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+            align-items: start;
+            animation: fadeSlide 0.3s ease;
+        }
+
+        /* PAINEL LATERAL DA COLEÇÃO */
+        .collection-card {
+            background: var(--bg-surface);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
             padding: 20px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
-            border: 1px solid var(--border-subtle);
+            gap: 16px;
+            position: sticky;
+            top: 94px;
+        }
+
+        .collection-cover {
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            background: #0f172a;
+            border: 1px solid var(--border);
+        }
+
+        .collection-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .collection-badge {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--accent-primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .collection-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            line-height: 1.25;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .collection-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 12.5px;
+            color: var(--text-sub);
+            padding: 12px;
+            background: rgba(8, 10, 15, 0.55);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+        }
+
+        .collection-meta div {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .collection-meta strong {
+            color: var(--text-main);
+        }
+
+        .btn-download-batch {
+            width: 100%;
+            padding: 13px 18px;
+            border-radius: var(--radius-md);
+            border: none;
+            background: var(--accent-gradient);
+            color: #03101c;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            box-shadow: 0 8px 24px var(--accent-glow);
             transition: all 0.2s ease;
         }
 
-        .quick-tip-card:hover {
-            background-color: var(--bg-highlight);
-            border-color: #383838;
+        .btn-download-batch:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(56, 189, 248, 0.42);
         }
 
-        .quick-tip-card i {
-            color: var(--spotify-green);
-            font-size: 24px;
+        .btn-download-batch:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
         }
 
-        .quick-tip-card h3 {
-            font-size: 15px;
-            font-weight: 700;
+        /* ÁREA DE FAIXAS */
+        .tracks-panel {
+            background: var(--bg-surface);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
         }
 
-        .quick-tip-card p {
-            font-size: 13px;
-            color: var(--text-sub);
-            line-height: 1.4;
-        }
-
-        /* PLAYER BAR INFERIOR */
-        .player-bar {
-            height: var(--player-height);
-            background-color: var(--bg-black);
-            border-top: 1px solid var(--border-subtle);
-            display: grid;
-            grid-template-columns: 280px 1fr 280px;
-            align-items: center;
-            padding: 0 20px;
-            z-index: 200;
-        }
-
-        .player-left {
+        .tracks-toolbar {
             display: flex;
             align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .select-all-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-sub);
+            cursor: pointer;
+        }
+
+        .track-checkbox {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent-primary);
+            cursor: pointer;
+        }
+
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .filter-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .filter-box i {
+            position: absolute;
+            left: 12px;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .filter-box input {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 14px 8px 34px;
+            color: var(--text-main);
+            font-size: 12.5px;
+            width: 210px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .filter-box input:focus {
+            border-color: var(--accent-primary);
+        }
+
+        .view-toggle {
+            display: flex;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 3px;
+            gap: 2px;
+        }
+
+        .view-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            width: 30px;
+            height: 28px;
+            border-radius: 7px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .view-btn.active {
+            background: rgba(56, 189, 248, 0.16);
+            color: var(--accent-primary);
+        }
+
+        /* LISTA DE CARDS HORIZONTAIS */
+        .tracks-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .track-item {
+            display: grid;
+            grid-template-columns: 28px 54px 1fr auto auto;
+            align-items: center;
             gap: 14px;
+            padding: 10px 14px;
+            background: rgba(12, 15, 23, 0.52);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .track-item:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-strong);
+            transform: translateX(3px);
+        }
+
+        .track-item.is-downloading {
+            border-color: var(--accent-primary);
+            background: rgba(56, 189, 248, 0.08);
+        }
+
+        .track-item.is-done {
+            border-color: rgba(52, 211, 153, 0.4);
+            background: rgba(52, 211, 153, 0.06);
+        }
+
+        .track-thumb {
+            width: 54px;
+            height: 40px;
+            border-radius: 8px;
+            object-fit: cover;
+            background: #0f172a;
+        }
+
+        .track-info {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .track-title {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .track-sub {
+            font-size: 12px;
+            color: var(--text-sub);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .track-dur {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .track-btns {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-preview {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--text-sub);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .btn-preview:hover {
+            color: var(--accent-primary);
+            border-color: var(--border-strong);
+        }
+
+        .btn-dl-item {
+            padding: 7px 14px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: rgba(56, 189, 248, 0.12);
+            color: var(--accent-primary);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            min-width: 88px;
+            justify-content: center;
+        }
+
+        .btn-dl-item:hover {
+            background: var(--accent-gradient);
+            color: #03101c;
+            border-color: transparent;
+        }
+
+        .btn-dl-item.done {
+            background: rgba(52, 211, 153, 0.15);
+            color: var(--success);
+            border-color: rgba(52, 211, 153, 0.35);
+        }
+
+        /* GRADE DE CARDS */
+        .tracks-grid {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 14px;
+        }
+
+        .grid-card {
+            background: rgba(12, 15, 23, 0.6);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .grid-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-strong);
+            transform: translateY(-3px);
+        }
+
+        .grid-thumb-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            border-radius: 8px;
             overflow: hidden;
         }
 
-        .player-thumb-box {
-            width: 54px;
-            height: 54px;
-            border-radius: 4px;
+        .grid-thumb-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* DOCK FLUTUANTE DE PROGRESSO (DYNAMIC ISLAND) */
+        .floating-dock {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(760px, calc(100vw - 32px));
+            background: rgba(15, 20, 32, 0.92);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 20px;
+            padding: 12px 18px;
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.7);
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .dock-thumb {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid var(--border);
             overflow: hidden;
-            background-color: #242424;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
         }
 
-        .player-thumb {
+        .dock-thumb img.cover {
             width: 100%;
             height: 100%;
             object-fit: cover;
+            display: none;
         }
 
-        .player-thumb-fallback {
-            width: 100%;
-            height: 100%;
+        .dock-thumb img.fallback-ico {
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
+        }
+
+        .dock-center {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .dock-top {
             display: flex;
             align-items: center;
-            justify-content: center;
-            color: var(--spotify-green);
-            font-size: 20px;
-            background: #242424;
+            justify-content: space-between;
+            gap: 10px;
         }
 
-        .player-track-info {
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .player-title {
-            color: #fff;
+        .dock-title {
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        .player-artist {
-            color: var(--text-sub);
+        .dock-meta {
+            font-family: 'JetBrains Mono', monospace;
             font-size: 11px;
+            color: var(--accent-primary);
             white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
         }
 
-        .player-center {
+        .dock-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .dock-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-gradient);
+            border-radius: 999px;
+            transition: width 0.3s ease;
+        }
+
+        .dock-actions {
             display: flex;
-            flex-direction: column;
             align-items: center;
             gap: 8px;
-            width: 100%;
-            max-width: 600px;
-            margin: 0 auto;
         }
 
-        .player-controls {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-
-        .player-status-badge {
+        .btn-dock-cancel {
+            display: none;
+            background: rgba(251, 113, 133, 0.14);
+            border: 1px solid rgba(251, 113, 133, 0.35);
+            color: var(--danger);
+            padding: 7px 12px;
+            border-radius: 10px;
             font-size: 12px;
             font-weight: 700;
-            color: var(--text-sub);
-            display: flex;
+            cursor: pointer;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-dock-cancel:hover {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .btn-dock-folder {
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: var(--accent-primary);
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
             align-items: center;
             gap: 6px;
         }
 
-        .player-status-badge.active {
-            color: var(--spotify-green);
+        .btn-dock-folder:hover {
+            background: var(--accent-gradient);
+            color: #03101c;
         }
 
-        .player-progress-container {
-            width: 100%;
+        /* MODAL DE PRÉVIA */
+        .preview-modal {
+            position: fixed;
+            bottom: 102px;
+            right: 24px;
+            width: 360px;
+            background: #111622;
+            border: 1px solid var(--border-strong);
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+            z-index: 400;
+            overflow: hidden;
+            display: none;
+            flex-direction: column;
+        }
+
+        .preview-header {
             display: flex;
             align-items: center;
-            gap: 10px;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 700;
         }
 
-        .progress-time {
-            font-size: 11px;
-            color: var(--text-sub);
-            font-variant-numeric: tabular-nums;
-            min-width: 32px;
-        }
-
-        .spotify-progress-bar {
-            flex: 1;
-            height: 4px;
-            background-color: #4d4d4d;
-            border-radius: 2px;
-            position: relative;
-            overflow: hidden;
-            cursor: pointer;
-            transition: height 0.15s ease;
-        }
-
-        .player-center:hover .spotify-progress-bar {
-            height: 6px;
-        }
-
-        .spotify-progress-fill {
-            height: 100%;
-            background-color: #fff;
-            width: 0%;
-            border-radius: 2px;
-            transition: width 0.3s ease, background-color 0.15s ease;
-        }
-
-        .player-center:hover .spotify-progress-fill {
-            background-color: var(--spotify-green);
-        }
-
-        .btn-player-cancel {
+        .preview-header button {
             background: none;
             border: none;
-            color: var(--danger);
-            font-size: 14px;
+            color: var(--text-sub);
             cursor: pointer;
-            padding: 4px;
-            transition: 0.2s;
-            display: none;
+            font-size: 15px;
         }
 
-        .btn-player-cancel:hover {
-            color: var(--danger-hover);
-            transform: scale(1.1);
+        .preview-frame-box {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
         }
 
-        .player-right {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 16px;
+        .preview-frame-box iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
         }
 
-        .badge-quality {
-            background-color: #242424;
-            color: var(--spotify-green);
-            padding: 4px 10px;
-            border-radius: 500px;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            border: 1px solid #333;
-        }
-
-        /* TOAST */
+        /* TOASTS */
         #toast-container {
             position: fixed;
-            bottom: calc(var(--player-height) + 20px);
-            right: 25px;
+            top: 86px;
+            right: 24px;
             z-index: 9999;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
             pointer-events: none;
-            max-width: 480px;
         }
 
         .toast {
-            background: #242424;
-            color: #fff;
-            border: 1px solid #383838;
-            border-left: 5px solid var(--spotify-green);
-            padding: 12px 18px;
-            border-radius: 8px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+            background: rgba(15, 20, 32, 0.95);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent-primary);
+            color: var(--text-main);
+            padding: 11px 16px;
+            border-radius: 12px;
             font-size: 13px;
             font-weight: 600;
-            pointer-events: auto;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
             opacity: 0;
-            transform: translateY(15px);
-            transition: all 0.3s ease;
-            line-height: 1.4;
+            transform: translateX(20px);
+            transition: all 0.25s ease;
         }
 
         .toast.show {
             opacity: 1;
-            transform: translateY(0);
+            transform: translateX(0);
         }
 
         .toast.error {
             border-left-color: var(--danger);
         }
 
-        .toast.info {
-            border-left-color: #2196f3;
-        }
-
-        /* BOTÃO ABRIR PASTA NO TOPBAR */
-        .btn-top-folder {
-            background-color: var(--bg-highlight);
-            color: var(--text-main);
-            border: 1px solid var(--border-subtle);
-            padding: 8px 16px;
-            border-radius: 500px;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.2s ease;
-            white-space: nowrap;
-        }
-
-        .btn-top-folder:hover {
-            background-color: #333;
-            border-color: #555;
-            color: #fff;
-            transform: scale(1.02);
-        }
-
-        .btn-player-folder {
-            background-color: rgba(30, 215, 96, 0.15);
-            color: var(--spotify-green);
-            border: 1px solid var(--spotify-green);
-            padding: 5px 12px;
-            border-radius: 500px;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.2s ease;
-            margin-left: 8px;
-        }
-
-        .btn-player-folder:hover {
-            background-color: var(--spotify-green);
-            color: #000;
-        }
-
-        /* RESPONSIVIDADE PARA JANELAS DO NAVEGADOR */
-        @media (max-width: 900px) {
-            .app-layout {
-                grid-template-columns: 220px 1fr;
-            }
-            .track-album {
-                display: none !important;
-            }
-        }
-
-        @media (max-width: 650px) {
-            .app-layout {
+        /* RESPONSIVIDADE */
+        @media (max-width: 960px) {
+            .welcome-bento,
+            .results-deck,
+            .skeleton-deck {
                 grid-template-columns: 1fr;
             }
-            .sidebar {
+            .collection-card {
+                position: static;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .track-item {
+                grid-template-columns: 24px 44px 1fr auto;
+            }
+            .track-dur {
+                display: none;
+            }
+            .nav-tabs {
                 display: none;
             }
         }
@@ -1200,291 +1361,326 @@
 </head>
 <body>
 
+<div class="ambient-bg">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+</div>
+<div class="grid-overlay"></div>
+
 <div id="toast-container"></div>
 
-<div class="app-layout">
-    <!-- BARRA LATERAL -->
-    <aside class="sidebar">
-        <div class="brand" onclick="location.reload()">
-            <i class="fa-brands fa-spotify"></i>
-            <div class="brand-text">Sound<span>Pro</span></div>
-        </div>
-
-        <nav class="nav-group">
-            <a href="#" class="nav-item active" onclick="mostrarInicio()">
-                <i class="fa-solid fa-house"></i> Início
-            </a>
-            <a href="#" class="nav-item" onclick="focarBusca()">
-                <i class="fa-solid fa-magnifying-glass"></i> Buscar & Baixar
-            </a>
-        </nav>
-
-        <div class="sidebar-section">
-            <div class="sidebar-section-title">
-                <span>Pasta de Download</span>
-                <i class="fa-solid fa-folder"></i>
-            </div>
-            <div class="dir-box">
-                <span class="dir-label">Destino atual</span>
-                <span class="dir-path" id="sidebar-dir-display">Carregando...</span>
-            </div>
-            
-            <!-- ATALHOS INSTANTÂNEOS DE PASTA -->
-            <div class="quick-presets">
-                <button class="btn-preset" id="preset-music" onclick="definirPastaPreset('music')" title="Pasta Músicas do Windows">
-                    <i class="fa-solid fa-music"></i> Músicas
-                </button>
-                <button class="btn-preset" id="preset-downloads" onclick="definirPastaPreset('downloads')" title="Pasta Downloads do Windows">
-                    <i class="fa-solid fa-download"></i> Downloads
-                </button>
-                <button class="btn-preset" id="preset-desktop" onclick="definirPastaPreset('desktop')" title="Área de Trabalho">
-                    <i class="fa-solid fa-desktop"></i> Desktop
-                </button>
-            </div>
-
-            <button class="btn-change-folder" id="btn-alterar-pasta" onclick="escolherPasta()">
-                <i class="fa-solid fa-folder-open"></i> Procurar Outra...
-            </button>
-        </div>
-
-        <div class="sidebar-section">
-            <div class="sidebar-section-title">
-                <span>Formato de Conversão</span>
-                <i class="fa-solid fa-sliders"></i>
-            </div>
-            <div class="format-pills">
-                <button class="format-pill active" id="btn-fmt-mp3" onclick="setFormato('mp3')">MP3 (Áudio)</button>
-                <button class="format-pill" id="btn-fmt-mp4" onclick="setFormato('mp4')">MP4 (Vídeo)</button>
-            </div>
-        </div>
-
-        <div class="features-badge">
-            <div><i class="fa-solid fa-check"></i> Áudio 192kbps cristalino</div>
-            <div><i class="fa-solid fa-check"></i> Metadados ID3 e Capas em HD</div>
-            <div><i class="fa-solid fa-check"></i> Busca inteligente ou link direto</div>
-        </div>
-    </aside>
-
-    <!-- CONTEÚDO PRINCIPAL -->
-    <main class="main-view" id="main-view">
-        <header class="topbar">
-            <div class="search-container">
-                <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                <input type="text" id="playlist-input" placeholder="Cole o link ou digite o nome de uma música/artista..." autocomplete="off" spellcheck="false" oninput="toggleBotaoLimpar()">
-                <button class="btn-clear-search" id="btn-clear-search" onclick="limparBusca()" title="Limpar">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-                <button class="btn-analyze" id="btn-carregar" onclick="carregarLink()">
-                    <i class="fa-solid fa-bolt"></i> Analisar
-                </button>
-            </div>
-
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <button class="btn-top-folder" onclick="abrirPastaNoExplorer()" title="Abrir pasta de downloads no Windows Explorer">
-                    <i class="fa-solid fa-folder-open"></i> <span>Abrir Pasta</span>
-                </button>
-
-                <div class="view-switchers" id="view-switchers" style="display: none;">
-                    <button class="view-btn active" id="btn-view-table" onclick="setModoVisualizacao('table')" title="Visualização em Lista">
-                        <i class="fa-solid fa-list"></i>
-                    </button>
-                    <button class="view-btn" id="btn-view-grid" onclick="setModoVisualizacao('grid')" title="Visualização em Grade">
-                        <i class="fa-solid fa-grip"></i>
-                    </button>
-                </div>
-            </div>
-        </header>
-
-        <!-- TELA INICIAL (QUANDO VAZIO) -->
-        <div class="welcome-view" id="welcome-view">
-            <div class="welcome-hero">
-                <div class="welcome-hero-content">
-                    <h2>Músicas e Playlists no seu computador</h2>
-                    <p>Cole qualquer URL do YouTube, link de playlist, ou <strong>digite o nome da música ou artista</strong> para encontrar e baixar com metadados e capas automáticas.</p>
-                </div>
-                <i class="fa-solid fa-music welcome-hero-bg-icon"></i>
-            </div>
-
-            <div class="quick-tips-grid">
-                <div class="quick-tip-card">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <h3>Busca por Nome ou Link</h3>
-                    <p>Você pode pesquisar direto por nome (ex: <em>Coldplay Yellow</em>) ou colar o link completo do YouTube.</p>
-                </div>
-                <div class="quick-tip-card">
-                    <i class="fa-solid fa-compact-disc"></i>
-                    <h3>Tags ID3 & Capas em HD</h3>
-                    <p>Os arquivos MP3 já vêm com título, artista, nome do álbum e imagem de capa embutidos para seu tocador.</p>
-                </div>
-                <div class="quick-tip-card">
-                    <i class="fa-solid fa-video"></i>
-                    <h3>MP3 ou MP4</h3>
-                    <p>Alterne entre extração de áudio de alta fidelidade (192kbps) ou vídeo MP4 em alta resolução.</p>
-                </div>
-                <div class="quick-tip-card" onclick="abrirPastaNoExplorer()" style="cursor: pointer;">
-                    <i class="fa-solid fa-folder-tree" style="color: var(--spotify-green);"></i>
-                    <h3>Acesso aos Arquivos</h3>
-                    <p>Seus downloads vão direto para a pasta configurada. Clique aqui para abrir a pasta no seu computador.</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- HERO BANNER (QUANDO PLAYLIST/MÚSICA ESTÁ CARREGADA) -->
-        <section class="hero-banner" id="hero-banner" style="display: none;">
-            <div class="hero-cover-box">
-                <img src="" id="hero-cover-img" class="hero-cover" alt="Capa" onerror="this.src=svgFallback();">
-            </div>
-            <div class="hero-info">
-                <span class="hero-type" id="hero-badge">Playlist</span>
-                <h1 class="hero-title" id="hero-title-text">Nome da Coleção</h1>
-                <div class="hero-meta">
-                    <span class="highlight" id="hero-author">Autor</span>
-                    <span class="dot">•</span>
-                    <span id="hero-count-info">0 músicas</span>
-                    <span class="dot">•</span>
-                    <span id="hero-format-info">MP3</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- BARRA DE AÇÃO DA PLAYLIST -->
-        <div class="action-bar" id="action-bar" style="display: none;">
-            <div class="action-left">
-                <button class="btn-play-all" id="btn-dl-all" onclick="baixarTodas()" title="Baixar Tudo">
-                    <i class="fa-solid fa-arrow-down"></i>
-                </button>
-                <button class="action-btn-pill" id="action-pill-format" onclick="toggleFormatoRapido()">
-                    Formato: <span id="label-action-fmt">MP3</span>
-                </button>
-            </div>
-            <div>
-                <input type="text" class="filter-input" id="filter-input" placeholder="Filtrar faixas..." oninput="filtrarMusicas()">
-            </div>
-        </div>
-
-        <!-- ÁREA DA LISTA / TABELA -->
-        <div class="content-area" id="content-area" style="display: none;">
-            <table class="track-table" id="tracks-table">
-                <thead>
-                    <tr>
-                        <th class="col-index center">#</th>
-                        <th>Título</th>
-                        <th>Álbum / Canal</th>
-                        <th class="center"><i class="fa-regular fa-clock"></i></th>
-                        <th class="center" style="width: 120px;">Ação</th>
-                    </tr>
-                </thead>
-                <tbody id="tracks-tbody"></tbody>
-            </table>
-
-            <div class="cards-grid" id="tracks-grid"></div>
-        </div>
-    </main>
+<!-- MINI PLAYER DE PRÉVIA -->
+<div class="preview-modal" id="preview-modal">
+    <div class="preview-header">
+        <span id="preview-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Prévia</span>
+        <button onclick="fecharPrevia()" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="preview-frame-box" id="preview-frame-box"></div>
 </div>
 
-<!-- PLAYER BAR INFERIOR -->
-<footer class="player-bar">
-    <div class="player-left">
-        <div class="player-thumb-box" id="player-thumb-box">
-            <img src="" id="player-thumb" class="player-thumb" style="display: none;" alt="Capa" onerror="this.style.display='none'; document.getElementById('player-thumb-fallback').style.display='flex';">
-            <div class="player-thumb-fallback" id="player-thumb-fallback">
-                <i class="fa-solid fa-music"></i>
+<div class="app-shell">
+    <!-- BARRA DE NAVEGAÇÃO SUPERIOR -->
+    <header class="top-nav">
+        <div class="brand" onclick="mostrarInicio()">
+            <div class="brand-logo">
+                <img src="/templates/icone.ico" alt="SoundPro">
             </div>
+            <div class="brand-name">Sound<span>Pro</span></div>
+            <span class="brand-tag">Deck</span>
         </div>
-        <div class="player-track-info">
-            <span class="player-title" id="player-title">SoundPro Pronto</span>
-            <span class="player-artist" id="player-artist">Aguardando download...</span>
-        </div>
-    </div>
 
-    <div class="player-center">
-        <div class="player-controls">
-            <span class="player-status-badge" id="player-status-badge">
-                <i class="fa-solid fa-circle-check" style="color: var(--spotify-green);"></i>
-                <span id="player-status-text">Pronto</span>
-            </span>
-            <button class="btn-player-cancel" id="btn-player-cancel" onclick="cancelarDownload()" title="Cancelar Download Atual">
-                <i class="fa-solid fa-circle-xmark"></i>
+        <nav class="nav-tabs">
+            <button class="nav-tab active" id="tab-home" onclick="mostrarInicio()">
+                <i class="fa-solid fa-compass"></i> Início
             </button>
-            <button class="btn-player-folder" id="btn-player-folder" onclick="abrirPastaNoExplorer()" title="Abrir pasta de downloads no Windows Explorer">
+            <button class="nav-tab" id="tab-results" onclick="voltarParaResultados()" style="display: none;">
+                <i class="fa-solid fa-layer-group"></i> Resultados
+            </button>
+        </nav>
+
+        <div class="top-controls">
+            <div class="format-switch">
+                <button class="fmt-btn active" id="btn-fmt-mp3" onclick="setFormato('mp3')">
+                    <i class="fa-solid fa-music"></i> MP3 192K
+                </button>
+                <button class="fmt-btn" id="btn-fmt-mp4" onclick="setFormato('mp4')">
+                    <i class="fa-solid fa-film"></i> MP4 HD
+                </button>
+            </div>
+            <button class="btn-open-folder" onclick="abrirPastaNoExplorer()" title="Abrir pasta atual no Windows Explorer">
                 <i class="fa-solid fa-folder-open"></i> Abrir Pasta
             </button>
         </div>
-        <div class="player-progress-container">
-            <span class="progress-time" id="progress-percent-label">0%</span>
-            <div class="spotify-progress-bar">
-                <div class="spotify-progress-fill" id="player-progress-fill"></div>
-            </div>
-            <span class="progress-time" id="progress-counter-label">--/--</span>
-        </div>
-    </div>
+    </header>
 
-    <div class="player-right">
-        <span class="badge-quality" id="player-badge-quality">MP3 192K</span>
+    <!-- PAINEL DE COMANDO CENTRAL (BUSCA + PASTA DE DESTINO) -->
+    <section class="command-panel">
+        <div class="search-row">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass search-ico"></i>
+                <input type="text" id="playlist-input" placeholder="Digite o nome da música, artista ou cole um link do YouTube..." autocomplete="off" spellcheck="false" oninput="toggleBotaoLimpar()">
+                <span class="kbd-shortcut">Ctrl+K</span>
+                <button class="btn-clear" id="btn-clear-search" onclick="limparBusca()" title="Limpar"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <button class="btn-primary-action" id="btn-carregar" onclick="carregarLink()">
+                <i class="fa-solid fa-bolt"></i> Analisar Mídia
+            </button>
+        </div>
+
+        <div class="destination-strip">
+            <div class="dest-current">
+                <span class="dest-badge"><i class="fa-solid fa-hard-drive"></i> Destino</span>
+                <span class="dest-path" id="sidebar-dir-display">Carregando...</span>
+            </div>
+            <div class="dest-actions">
+                <button class="btn-preset" id="preset-music" onclick="definirPastaPreset('music')"><i class="fa-solid fa-music"></i> Músicas</button>
+                <button class="btn-preset" id="preset-downloads" onclick="definirPastaPreset('downloads')"><i class="fa-solid fa-download"></i> Downloads</button>
+                <button class="btn-preset" id="preset-desktop" onclick="definirPastaPreset('desktop')"><i class="fa-solid fa-desktop"></i> Desktop</button>
+                <button class="btn-browse-pc" id="btn-alterar-pasta" onclick="escolherPasta()">
+                    <i class="fa-solid fa-folder-tree"></i> Escolher Outra Pasta...
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- TELA INICIAL (BENTO LAYOUT) -->
+    <section class="welcome-bento" id="welcome-view">
+        <div class="bento-hero">
+            <div>
+                <div class="hero-pill">
+                    <i class="fa-solid fa-wave-square"></i> Motor Local FFmpeg + ID3
+                </div>
+                <h1>Baixe músicas e playlists com qualidade de estúdio.</h1>
+                <p>Pesquise por nome ou cole qualquer link do YouTube. O SoundPro extrai o áudio em MP3 192kbps ou vídeo MP4, injeta tags ID3 e incorpora a capa oficial diretamente na pasta escolhida.</p>
+            </div>
+
+            <div class="quick-tags">
+                <span class="quick-tags-label"><i class="fa-solid fa-wand-magic-sparkles"></i> Sugestões:</span>
+                <button class="tag-chip" onclick="buscarSugestao('Coldplay Yellow')"><i class="fa-solid fa-play"></i> Coldplay - Yellow</button>
+                <button class="tag-chip" onclick="buscarSugestao('The Weeknd Blinding Lights')"><i class="fa-solid fa-play"></i> The Weeknd</button>
+                <button class="tag-chip" onclick="buscarSugestao('Daft Punk Instant Crush')"><i class="fa-solid fa-play"></i> Daft Punk</button>
+                <button class="tag-chip" onclick="buscarSugestao('Lofi Hip Hop Beats')"><i class="fa-solid fa-play"></i> Lofi Beats</button>
+            </div>
+        </div>
+
+        <div class="bento-side">
+            <div class="bento-card">
+                <div class="bento-icon"><i class="fa-solid fa-headphones"></i></div>
+                <div>
+                    <h3>Prévia Antes de Baixar</h3>
+                    <p>Ouça qualquer faixa diretamente no mini-player flutuante antes de salvar no computador.</p>
+                </div>
+            </div>
+            <div class="bento-card">
+                <div class="bento-icon"><i class="fa-solid fa-tags"></i></div>
+                <div>
+                    <h3>Metadados & Capas HD</h3>
+                    <p>Título, artista, álbum e capa oficial em JPEG incorporados automaticamente em cada MP3.</p>
+                </div>
+            </div>
+            <div class="bento-card" onclick="abrirPastaNoExplorer()" style="cursor: pointer;">
+                <div class="bento-icon"><i class="fa-solid fa-folder-open"></i></div>
+                <div>
+                    <h3>Acesso Direto ao PC</h3>
+                    <p>Escolha qualquer pasta do seu computador e abra seus arquivos com um único clique.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="recent-bar" id="recent-section">
+            <div class="recent-header">
+                <h3><i class="fa-solid fa-clock-rotate-left"></i> Pesquisas Recentes</h3>
+                <button class="btn-clear-hist" onclick="limparHistorico()">Limpar</button>
+            </div>
+            <div class="recent-list" id="recent-chips"></div>
+        </div>
+    </section>
+
+    <!-- SKELETON LOADING -->
+    <section class="skeleton-deck" id="skeleton-view">
+        <div class="sk-box" style="height: 360px;"></div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="sk-box" style="height: 62px;"></div>
+            <div class="sk-box" style="height: 62px;"></div>
+            <div class="sk-box" style="height: 62px;"></div>
+            <div class="sk-box" style="height: 62px;"></div>
+        </div>
+    </section>
+
+    <!-- RESULTADOS EM SPLIT DECK -->
+    <section class="results-deck" id="results-deck">
+        <aside class="collection-card">
+            <div class="collection-cover">
+                <img src="" id="hero-cover-img" alt="Capa" onerror="this.src=svgFallback();">
+            </div>
+            <span class="collection-badge" id="hero-badge"><i class="fa-solid fa-compact-disc"></i> Coleção</span>
+            <h2 class="collection-title" id="hero-title-text">Título</h2>
+            <div class="collection-meta">
+                <div><span>Canal / Artista</span><strong id="hero-author">-</strong></div>
+                <div><span>Total</span><strong id="hero-count-info">0 faixas</strong></div>
+                <div><span>Formato</span><strong id="hero-format-info" style="color: var(--accent-primary);">MP3</strong></div>
+            </div>
+            <button class="btn-download-batch" id="btn-dl-all" onclick="baixarSelecionadasOuTodas()">
+                <i class="fa-solid fa-cloud-arrow-down"></i>
+                <span id="btn-dl-all-label">Baixar Tudo</span>
+            </button>
+        </aside>
+
+        <div class="tracks-panel">
+            <div class="tracks-toolbar">
+                <div class="toolbar-left">
+                    <label class="select-all-label">
+                        <input type="checkbox" class="track-checkbox" id="check-all-tracks" checked onchange="toggleSelecionarTodas(this.checked)">
+                        Selecionar todas
+                    </label>
+                </div>
+                <div class="toolbar-right">
+                    <div class="filter-box">
+                        <i class="fa-solid fa-filter"></i>
+                        <input type="text" id="filter-input" placeholder="Filtrar faixas..." oninput="filtrarMusicas()">
+                    </div>
+                    <div class="view-toggle">
+                        <button class="view-btn active" id="btn-view-list" onclick="setModoVisualizacao('list')" title="Lista">
+                            <i class="fa-solid fa-list"></i>
+                        </button>
+                        <button class="view-btn" id="btn-view-grid" onclick="setModoVisualizacao('grid')" title="Grade">
+                            <i class="fa-solid fa-grip"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tracks-list" id="tracks-list"></div>
+            <div class="tracks-grid" id="tracks-grid"></div>
+        </div>
+    </section>
+</div>
+
+<!-- DOCK FLUTUANTE DE PROGRESSO -->
+<div class="floating-dock">
+    <div class="dock-thumb">
+        <img src="" id="player-thumb" class="cover" alt="Capa" onerror="this.style.display='none'; document.getElementById('player-thumb-fallback').style.display='block';">
+        <img src="/templates/icone.ico" id="player-thumb-fallback" class="fallback-ico" alt="SoundPro">
     </div>
-</footer>
+    <div class="dock-center">
+        <div class="dock-top">
+            <span class="dock-title" id="player-title">SoundPro Pronto</span>
+            <span class="dock-meta" id="dock-meta-label">0% • --/--</span>
+        </div>
+        <div class="dock-bar">
+            <div class="dock-fill" id="player-progress-fill"></div>
+        </div>
+        <span style="font-size: 11px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="player-artist">Aguardando mídia para download...</span>
+    </div>
+    <div class="dock-actions">
+        <button class="btn-dock-cancel" id="btn-player-cancel" onclick="cancelarDownload()">
+            <i class="fa-solid fa-xmark"></i> Cancelar
+        </button>
+        <button class="btn-dock-folder" onclick="abrirPastaNoExplorer()" title="Abrir pasta de downloads">
+            <i class="fa-solid fa-folder-open"></i> Pasta
+        </button>
+    </div>
+</div>
 
 <script>
     let playlistAtual = null;
     let listaFiltrada = [];
+    let selecionadasSet = new Set();
+    let statusFaixas = {};
     let pastaAtual = '';
-    let presetsServidor = {};
     let formatoSelecionado = 'mp3';
-    let modoVisualizacao = 'table';
+    let modoVisualizacao = 'list';
     let currentTaskId = null;
     let currentEventSource = null;
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function svgFallback() {
+        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230f172a'/><circle cx='50' cy='50' r='20' fill='none' stroke='%2338bdf8' stroke-width='4'/></svg>";
+    }
+
+    function showToast(message, type = 'info', duration = 3500) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        const icon = type === 'error'
+            ? '<i class="fa-solid fa-circle-exclamation" style="color: var(--danger);"></i>'
+            : '<i class="fa-solid fa-circle-check" style="color: var(--accent-primary);"></i>';
+        toast.innerHTML = `${icon}<span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => toast.classList.add('show'), 20);
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 250);
+        }, duration);
+    }
 
     async function abrirPastaNoExplorer() {
         try {
             const res = await fetch('/api/open-folder', { method: 'POST' });
             const data = await res.json();
-            if (data.status === 'ok') {
-                showToast('Pasta de downloads aberta!', 'info', 2500);
-            } else {
-                showToast('Erro ao abrir pasta: ' + (data.error || 'Desconhecido'), 'error');
-            }
+            if (data.status === 'ok') showToast('Pasta aberta no Windows Explorer!');
+            else showToast('Erro ao abrir pasta.', 'error');
         } catch {
+            showToast('Erro ao abrir pasta.', 'error');
         }
     }
 
-    function svgFallback() {
-        return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23242424'/><circle cx='50' cy='50' r='20' fill='none' stroke='%231ed760' stroke-width='4'/><circle cx='50' cy='50' r='6' fill='%231ed760'/></svg>";
+    function obterHistorico() {
+        try { return JSON.parse(localStorage.getItem('soundpro_history') || '[]'); }
+        catch { return []; }
     }
 
-    function showToast(message, type = 'info', duration = 4000) {
-        const container = document.getElementById('toast-container');
-        const toast = document.createElement('div');
-        toast.className = `toast ${type}`;
-        
-        let icon = '<i class="fa-solid fa-circle-check" style="color: var(--spotify-green); font-size: 16px;"></i>';
-        if (type === 'error') icon = '<i class="fa-solid fa-circle-exclamation" style="color: var(--danger); font-size: 16px;"></i>';
-        else if (type === 'info') icon = '<i class="fa-solid fa-circle-info" style="color: #2196f3; font-size: 16px;"></i>';
-
-        toast.innerHTML = `${icon}<span>${message}</span>`;
-        container.appendChild(toast);
-
-        setTimeout(() => toast.classList.add('show'), 20);
-        setTimeout(() => {
-            toast.classList.remove('show');
-            setTimeout(() => toast.remove(), 350);
-        }, duration);
+    function salvarNoHistorico(termo) {
+        const limpo = termo.trim();
+        if (!limpo) return;
+        let hist = obterHistorico().filter(x => x.toLowerCase() !== limpo.toLowerCase());
+        hist.unshift(limpo);
+        localStorage.setItem('soundpro_history', JSON.stringify(hist.slice(0, 6)));
+        renderizarHistorico();
     }
 
-    function sendHeartbeat() {
-        fetch('/api/heartbeat').catch(() => {});
+    function limparHistorico() {
+        localStorage.removeItem('soundpro_history');
+        renderizarHistorico();
     }
-    setInterval(sendHeartbeat, 4000);
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') sendHeartbeat();
-    });
-    window.addEventListener('focus', sendHeartbeat);
+
+    function renderizarHistorico() {
+        const hist = obterHistorico();
+        const sec = document.getElementById('recent-section');
+        const box = document.getElementById('recent-chips');
+        if (!hist.length) { sec.style.display = 'none'; return; }
+        sec.style.display = 'flex';
+        box.innerHTML = hist.map(item => `
+            <button class="tag-chip" onclick="buscarSugestao('${escapeHtml(item)}')">
+                <i class="fa-solid fa-clock-rotate-left"></i> ${escapeHtml(item)}
+            </button>
+        `).join('');
+    }
+
+    function buscarSugestao(termo) {
+        const input = document.getElementById('playlist-input');
+        input.value = termo;
+        toggleBotaoLimpar();
+        carregarLink();
+    }
+
+    setInterval(() => fetch('/api/heartbeat').catch(() => {}), 4000);
 
     window.onload = async () => {
+        renderizarHistorico();
         try {
             const res = await fetch('/api/get-directory');
             const data = await res.json();
             pastaAtual = data.directory || '';
-            presetsServidor = data.presets || {};
             atualizarExibicaoPasta(pastaAtual);
             destacarPresetAtivo(pastaAtual);
         } catch {
@@ -1495,11 +1691,22 @@
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') carregarLink();
         });
+
+        window.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                input.focus();
+                input.select();
+            } else if (e.key === 'Escape') {
+                fecharPrevia();
+            }
+        });
     };
 
     function atualizarExibicaoPasta(caminho) {
-        document.getElementById('sidebar-dir-display').innerText = caminho || 'Não definida';
-        document.getElementById('sidebar-dir-display').title = caminho;
+        const el = document.getElementById('sidebar-dir-display');
+        el.innerText = caminho || 'Não definida';
+        el.title = caminho || '';
     }
 
     function destacarPresetAtivo(caminho) {
@@ -1521,17 +1728,17 @@
                 pastaAtual = data.directory;
                 atualizarExibicaoPasta(pastaAtual);
                 destacarPresetAtivo(pastaAtual);
-                showToast(`Pasta alterada para: ${pastaAtual}`, 'info', 2200);
+                showToast(`Destino alterado: ${pastaAtual}`, 'info', 2200);
             }
         } catch {
-            showToast('Erro ao trocar para pasta pré-definida.', 'error');
+            showToast('Erro ao definir pasta.', 'error');
         }
     }
 
     async function escolherPasta() {
         const btn = document.getElementById('btn-alterar-pasta');
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Selecionando...';
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Abrindo PC...';
         try {
             const res = await fetch('/api/select-directory', { method: 'POST' });
             const data = await res.json();
@@ -1542,17 +1749,16 @@
                 showToast(`Pasta selecionada: ${pastaAtual}`, 'info', 2500);
             }
         } catch {
-            showToast('Erro ao abrir diálogo de pasta.', 'error');
+            showToast('Erro ao abrir seletor de pastas.', 'error');
         } finally {
             btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-folder-open"></i> Procurar Outra...';
+            btn.innerHTML = '<i class="fa-solid fa-folder-tree"></i> Escolher Outra Pasta...';
         }
     }
 
     function toggleBotaoLimpar() {
         const input = document.getElementById('playlist-input');
-        const btnClear = document.getElementById('btn-clear-search');
-        btnClear.style.display = input.value.trim().length > 0 ? 'inline-block' : 'none';
+        document.getElementById('btn-clear-search').style.display = input.value.trim().length > 0 ? 'inline-block' : 'none';
     }
 
     function limparBusca() {
@@ -1562,141 +1768,180 @@
         input.focus();
     }
 
-    function focarBusca() {
-        const input = document.getElementById('playlist-input');
-        input.focus();
-        input.select();
-    }
-
     function mostrarInicio() {
-        document.getElementById('welcome-view').style.display = 'flex';
-        document.getElementById('hero-banner').style.display = 'none';
-        document.getElementById('action-bar').style.display = 'none';
-        document.getElementById('content-area').style.display = 'none';
-        document.getElementById('view-switchers').style.display = 'none';
+        document.getElementById('tab-home').classList.add('active');
+        document.getElementById('tab-results').classList.remove('active');
+        document.getElementById('welcome-view').style.display = 'grid';
+        document.getElementById('skeleton-view').style.display = 'none';
+        document.getElementById('results-deck').style.display = 'none';
     }
 
-    function setModoVisualizacao(modo) {
-        modoVisualizacao = modo;
-        document.getElementById('btn-view-table').classList.toggle('active', modo === 'table');
-        document.getElementById('btn-view-grid').classList.toggle('active', modo === 'grid');
-        document.getElementById('tracks-table').style.display = modo === 'table' ? 'table' : 'none';
-        document.getElementById('tracks-grid').style.display = modo === 'grid' ? 'grid' : 'none';
+    function voltarParaResultados() {
+        if (!playlistAtual) return mostrarInicio();
+        document.getElementById('tab-home').classList.remove('active');
+        document.getElementById('tab-results').classList.add('active');
+        document.getElementById('welcome-view').style.display = 'none';
+        document.getElementById('skeleton-view').style.display = 'none';
+        document.getElementById('results-deck').style.display = 'grid';
     }
 
     function setFormato(fmt) {
         formatoSelecionado = fmt;
-        document.getElementById('btn-fmt-mp3')?.classList.toggle('active', fmt === 'mp3');
-        document.getElementById('btn-fmt-mp4')?.classList.toggle('active', fmt === 'mp4');
+        document.getElementById('btn-fmt-mp3').classList.toggle('active', fmt === 'mp3');
+        document.getElementById('btn-fmt-mp4').classList.toggle('active', fmt === 'mp4');
         const heroFmt = document.getElementById('hero-format-info');
         if (heroFmt) heroFmt.innerText = fmt.toUpperCase();
-        const labelFmt = document.getElementById('label-action-fmt');
-        if (labelFmt) labelFmt.innerText = fmt.toUpperCase();
-        const badgeQ = document.getElementById('player-badge-quality');
-        if (badgeQ) badgeQ.innerText = fmt === 'mp3' ? 'MP3 192K' : 'MP4 HD';
-        if (playlistAtual) {
-            renderizarLista(listaFiltrada.length ? listaFiltrada : playlistAtual.tracks);
-        }
+        if (playlistAtual) renderizarLista(listaFiltrada);
     }
 
-    function toggleFormatoRapido() {
-        setFormato(formatoSelecionado === 'mp3' ? 'mp4' : 'mp3');
+    function setModoVisualizacao(modo) {
+        modoVisualizacao = modo;
+        document.getElementById('btn-view-list').classList.toggle('active', modo === 'list');
+        document.getElementById('btn-view-grid').classList.toggle('active', modo === 'grid');
+        document.getElementById('tracks-list').style.display = modo === 'list' ? 'flex' : 'none';
+        document.getElementById('tracks-grid').style.display = modo === 'grid' ? 'grid' : 'none';
+    }
+
+    function abrirPrevia(videoId, titulo) {
+        if (!videoId) return;
+        document.getElementById('preview-title').innerText = titulo || 'Prévia';
+        document.getElementById('preview-frame-box').innerHTML =
+            `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+        document.getElementById('preview-modal').style.display = 'flex';
+    }
+
+    function fecharPrevia() {
+        document.getElementById('preview-frame-box').innerHTML = '';
+        document.getElementById('preview-modal').style.display = 'none';
     }
 
     async function carregarLink() {
         const input = document.getElementById('playlist-input').value.trim();
         const btn = document.getElementById('btn-carregar');
-        if (!input) return showToast('Digite o nome de uma música ou cole um link do YouTube!', 'error');
+        if (!input) return showToast('Digite o nome de uma música ou cole um link!', 'error');
 
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Analisando...';
 
+        document.getElementById('welcome-view').style.display = 'none';
+        document.getElementById('results-deck').style.display = 'none';
+        document.getElementById('skeleton-view').style.display = 'grid';
+
         try {
             const res = await fetch(`/api/playlist-info?id=${encodeURIComponent(input)}`);
             const data = await res.json();
+            if (!res.ok || data.error) throw new Error(data.error || 'Erro ao analisar.');
 
-            if (!res.ok || data.error) throw new Error(data.error || 'Erro ao carregar link.');
-
+            salvarNoHistorico(input);
             playlistAtual = data;
             listaFiltrada = [...data.tracks];
+            selecionadasSet = new Set(data.tracks.map(t => t.index));
+            statusFaixas = {};
 
-            document.getElementById('welcome-view').style.display = 'none';
-            document.getElementById('hero-banner').style.display = 'flex';
-            document.getElementById('action-bar').style.display = 'flex';
-            document.getElementById('content-area').style.display = 'block';
-            document.getElementById('view-switchers').style.display = 'flex';
+            document.getElementById('tab-results').style.display = 'flex';
+            voltarParaResultados();
 
-            const capaPrincipal = data.tracks[0]?.thumbnail || svgFallback();
-            document.getElementById('hero-cover-img').src = capaPrincipal;
-            document.getElementById('hero-badge').innerText = data.is_single ? 'Música Individual' : 'Coleção / Playlist';
+            document.getElementById('hero-cover-img').src = data.tracks[0]?.thumbnail || svgFallback();
+            document.getElementById('hero-badge').innerHTML = data.is_single
+                ? '<i class="fa-solid fa-music"></i> Faixa Única'
+                : '<i class="fa-solid fa-compact-disc"></i> Playlist / Busca';
             document.getElementById('hero-title-text').innerText = data.title;
             document.getElementById('hero-author').innerText = data.tracks[0]?.artist || 'YouTube';
-            document.getElementById('hero-count-info').innerText = data.is_single ? '1 música' : `${data.track_count} músicas`;
+            document.getElementById('hero-count-info').innerText = data.is_single ? '1 faixa' : `${data.track_count} faixas`;
             document.getElementById('hero-format-info').innerText = formatoSelecionado.toUpperCase();
 
+            document.getElementById('filter-input').value = '';
             renderizarLista(listaFiltrada);
-            showToast(data.is_single ? 'Música pronta!' : `Encontrado: ${data.track_count} faixas.`, 'info');
-
-            document.getElementById('main-view').scrollTo({ top: 0, behavior: 'smooth' });
+            atualizarBotaoLote();
+            showToast(data.is_single ? 'Faixa pronta para download!' : `${data.track_count} faixas carregadas.`);
         } catch (err) {
-            showToast(err.message, 'error', 6500);
+            document.getElementById('skeleton-view').style.display = 'none';
+            if (playlistAtual) voltarParaResultados();
+            else mostrarInicio();
+            showToast(err.message, 'error', 5500);
         } finally {
             btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Analisar';
+            btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Analisar Mídia';
         }
     }
 
     function filtrarMusicas() {
         const termo = document.getElementById('filter-input').value.toLowerCase().trim();
         if (!playlistAtual) return;
-        listaFiltrada = playlistAtual.tracks.filter(t => 
-            t.title.toLowerCase().includes(termo) || 
-            t.artist.toLowerCase().includes(termo)
+        listaFiltrada = playlistAtual.tracks.filter(t =>
+            t.title.toLowerCase().includes(termo) || t.artist.toLowerCase().includes(termo)
         );
         renderizarLista(listaFiltrada);
     }
 
-    function renderizarLista(tracks) {
-        const tbody = document.getElementById('tracks-tbody');
-        tbody.innerHTML = tracks.map((t, idx) => `
-            <tr class="track-row" onclick="baixarIndividualPorObjeto(${t.index - 1})">
-                <td class="col-index center">
-                    <span class="index-number">${idx + 1}</span>
-                    <button class="btn-row-dl" title="Baixar ${t.title}">
-                        <i class="fa-solid fa-arrow-down"></i>
-                    </button>
-                </td>
-                <td>
-                    <div class="track-main-info">
-                        <img src="${t.thumbnail || svgFallback()}" class="track-thumb" alt="Capa" loading="lazy" onerror="this.src=svgFallback();">
-                        <div class="track-text-box">
-                            <span class="track-name" title="${t.title}">${t.title}</span>
-                            <span class="track-artist">${t.artist}</span>
-                        </div>
-                    </div>
-                </td>
-                <td class="track-album" title="${t.album || t.artist}">${t.album || t.artist}</td>
-                <td class="track-duration center">${t.duration}</td>
-                <td class="center">
-                    <button class="btn-quick-download" onclick="event.stopPropagation(); baixarIndividualPorObjeto(${t.index - 1})" title="Baixar">
-                        <i class="fa-solid fa-arrow-down" style="font-size: 11px; margin-right: 4px;"></i>
-                        <span>${formatoSelecionado.toUpperCase()}</span>
-                    </button>
-                </td>
-            </tr>
-        `).join('');
+    function toggleSelecaoFaixa(trackIndex, checked) {
+        if (checked) selecionadasSet.add(trackIndex);
+        else selecionadasSet.delete(trackIndex);
+        atualizarBotaoLote();
+    }
 
-        const grid = document.getElementById('tracks-grid');
-        grid.innerHTML = tracks.map(t => `
-            <div class="spotify-card" onclick="baixarIndividualPorObjeto(${t.index - 1})">
-                <div class="card-img-wrapper">
-                    <img src="${t.thumbnail || svgFallback()}" alt="Capa" loading="lazy" onerror="this.src=svgFallback();">
-                    <button class="card-hover-play" onclick="event.stopPropagation(); baixarIndividualPorObjeto(${t.index - 1})" title="Baixar">
-                        <i class="fa-solid fa-arrow-down"></i>
-                    </button>
+    function toggleSelecionarTodas(checked) {
+        if (!playlistAtual) return;
+        const alvos = listaFiltrada.length ? listaFiltrada : playlistAtual.tracks;
+        alvos.forEach(t => {
+            if (checked) selecionadasSet.add(t.index);
+            else selecionadasSet.delete(t.index);
+        });
+        renderizarLista(listaFiltrada);
+        atualizarBotaoLote();
+    }
+
+    function atualizarBotaoLote() {
+        if (!playlistAtual) return;
+        const total = playlistAtual.tracks.length;
+        const selCount = selecionadasSet.size;
+        document.getElementById('check-all-tracks').checked = selCount > 0 && selCount >= listaFiltrada.length;
+        const label = document.getElementById('btn-dl-all-label');
+        if (selCount === 0 || selCount === total) {
+            label.innerText = total === 1 ? 'Baixar Faixa' : `Baixar Tudo (${total})`;
+        } else {
+            label.innerText = `Baixar Selecionadas (${selCount})`;
+        }
+    }
+
+    function renderizarLista(tracks) {
+        const listEl = document.getElementById('tracks-list');
+        listEl.innerHTML = tracks.map(t => {
+            const st = statusFaixas[t.id] || 'idle';
+            const cls = st === 'downloading' ? 'track-item is-downloading' : (st === 'done' ? 'track-item is-done' : 'track-item');
+            const isChecked = selecionadasSet.has(t.index) ? 'checked' : '';
+            let btnTxt = `<i class="fa-solid fa-arrow-down"></i> ${formatoSelecionado.toUpperCase()}`;
+            let btnCls = 'btn-dl-item';
+            if (st === 'downloading') btnTxt = `<i class="fa-solid fa-spinner fa-spin"></i> Baixando`;
+            else if (st === 'done') { btnTxt = `<i class="fa-solid fa-check"></i> Salvo`; btnCls += ' done'; }
+
+            return `
+                <div class="${cls}" onclick="baixarIndividualPorObjeto(${t.index - 1})">
+                    <input type="checkbox" class="track-checkbox" ${isChecked} onclick="event.stopPropagation();" onchange="toggleSelecaoFaixa(${t.index}, this.checked)">
+                    <img src="${escapeHtml(t.thumbnail || svgFallback())}" class="track-thumb" alt="Capa" loading="lazy" onerror="this.src=svgFallback();">
+                    <div class="track-info">
+                        <span class="track-title" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span>
+                        <span class="track-sub">${escapeHtml(t.artist)}</span>
+                    </div>
+                    <span class="track-dur">${escapeHtml(t.duration)}</span>
+                    <div class="track-btns">
+                        <button class="btn-preview" onclick="event.stopPropagation(); abrirPrevia('${escapeHtml(t.id)}', '${escapeHtml(t.title)}')" title="Ouvir prévia">
+                            <i class="fa-solid fa-headphones"></i>
+                        </button>
+                        <button class="${btnCls}" onclick="event.stopPropagation(); baixarIndividualPorObjeto(${t.index - 1})">${btnTxt}</button>
+                    </div>
                 </div>
-                <div class="card-title" title="${t.title}">${t.title}</div>
-                <div class="card-sub">${t.artist} • ${t.duration}</div>
+            `;
+        }).join('');
+
+        const gridEl = document.getElementById('tracks-grid');
+        gridEl.innerHTML = tracks.map(t => `
+            <div class="grid-card" onclick="baixarIndividualPorObjeto(${t.index - 1})">
+                <div class="grid-thumb-wrap">
+                    <img src="${escapeHtml(t.thumbnail || svgFallback())}" alt="Capa" loading="lazy" onerror="this.src=svgFallback();">
+                </div>
+                <div class="track-title" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</div>
+                <div class="track-sub">${escapeHtml(t.artist)} • ${escapeHtml(t.duration)}</div>
             </div>
         `).join('');
     }
@@ -1706,99 +1951,94 @@
         executarLote([playlistAtual.tracks[trackIndex]]);
     }
 
-    function baixarTodas() {
+    function baixarSelecionadasOuTodas() {
         if (!playlistAtual || !playlistAtual.tracks.length) return;
-        const tracksParaBaixar = listaFiltrada.length ? listaFiltrada : playlistAtual.tracks;
-        executarLote(tracksParaBaixar);
+        const base = listaFiltrada.length ? listaFiltrada : playlistAtual.tracks;
+        const selecionadas = base.filter(t => selecionadasSet.has(t.index));
+        executarLote(selecionadas.length > 0 ? selecionadas : base);
     }
 
     async function executarLote(tracks) {
         const btnDlAll = document.getElementById('btn-dl-all');
         const pFill = document.getElementById('player-progress-fill');
-        const pPercent = document.getElementById('progress-percent-label');
-        const pCounter = document.getElementById('progress-counter-label');
-        const pStatusBadge = document.getElementById('player-status-badge');
+        const metaLabel = document.getElementById('dock-meta-label');
         const btnCancel = document.getElementById('btn-player-cancel');
         const pThumb = document.getElementById('player-thumb');
-        const pThumbFallback = document.getElementById('player-thumb-fallback');
+        const pFallback = document.getElementById('player-thumb-fallback');
         const pTitle = document.getElementById('player-title');
         const pArtist = document.getElementById('player-artist');
 
         btnDlAll.disabled = true;
-        btnCancel.style.display = 'inline-block';
-        pStatusBadge.classList.add('active');
-        pStatusBadge.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="color: var(--spotify-green);"></i> <span id="player-status-text">Baixando</span>';
-
+        btnCancel.style.display = 'inline-flex';
         pFill.style.width = '0%';
-        pPercent.innerText = '0%';
-        pCounter.innerText = `0/${tracks.length}`;
+        metaLabel.innerText = `0% • 0/${tracks.length}`;
 
         if (tracks[0].thumbnail) {
             pThumb.src = tracks[0].thumbnail;
             pThumb.style.display = 'block';
-            pThumbFallback.style.display = 'none';
+            pFallback.style.display = 'none';
         } else {
             pThumb.style.display = 'none';
-            pThumbFallback.style.display = 'flex';
+            pFallback.style.display = 'block';
         }
 
         pTitle.innerText = tracks[0].title;
-        pArtist.innerText = `Preparando download em ${formatoSelecionado.toUpperCase()}...`;
+        pArtist.innerText = `Convertendo para ${formatoSelecionado.toUpperCase()}...`;
 
         try {
             const res = await fetch('/api/start-batch', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    directory: pastaAtual,
-                    format: formatoSelecionado,
-                    tracks: tracks
-                })
+                body: JSON.stringify({ directory: pastaAtual, format: formatoSelecionado, tracks })
             });
-
             const { task_id, error } = await res.json();
             if (error) throw new Error(error);
 
             currentTaskId = task_id;
             currentEventSource = new EventSource(`/api/stream-progress/${task_id}`);
-
             currentEventSource.onmessage = (e) => {
                 const data = JSON.parse(e.data);
-
                 if (data.status === 'downloading') {
+                    if (data.track_id) { statusFaixas[data.track_id] = 'downloading'; renderizarLista(listaFiltrada); }
+                    if (data.track_thumbnail) { pThumb.src = data.track_thumbnail; pThumb.style.display = 'block'; pFallback.style.display = 'none'; }
                     pTitle.innerText = data.track_title;
-                    pArtist.innerText = `[${data.current}/${data.total}] • ${data.format}`;
-                    pPercent.innerText = `${data.percent}%`;
+                    pArtist.innerText = `Baixando faixa ${data.current} de ${data.total} (${data.format})`;
                     pFill.style.width = `${data.percent}%`;
-                    pCounter.innerText = `${data.current}/${data.total}`;
+                    metaLabel.innerText = `${data.percent}% • ${data.current}/${data.total}`;
                 } else if (data.status === 'track_finished') {
-                    showToast(`Pronto: ${data.track_title}`, 'info', 2500);
+                    if (data.track_id) { statusFaixas[data.track_id] = 'done'; renderizarLista(listaFiltrada); }
+                    const pct = Math.round((data.current / data.total) * 100);
+                    pFill.style.width = `${pct}%`;
+                    metaLabel.innerText = `${pct}% • ${data.current}/${data.total}`;
+                    showToast(`Salvo: ${data.track_title}`, 'info', 2200);
+                } else if (data.status === 'track_error') {
+                    if (data.track_id) { statusFaixas[data.track_id] = 'error'; renderizarLista(listaFiltrada); }
+                    showToast(`Erro em ${data.track_title}`, 'error', 4000);
                 } else if (data.status === 'finished') {
                     pFill.style.width = '100%';
-                    pPercent.innerText = '100%';
-                    pTitle.innerText = 'Concluído com Sucesso!';
-                    pArtist.innerText = `Arquivos salvos em: ${pastaAtual}`;
-                    showToast('Todos os downloads foram concluídos com sucesso!', 'info');
+                    metaLabel.innerText = `100% • ${data.total}/${data.total}`;
+                    pTitle.innerText = 'Downloads Concluídos!';
+                    pArtist.innerText = `Salvo em: ${pastaAtual}`;
+                    showToast('Todos os downloads foram concluídos!');
                     finalizarOperacao();
                 } else if (data.status === 'cancelled') {
                     pTitle.innerText = 'Download Cancelado';
                     pArtist.innerText = 'Interrompido pelo usuário';
-                    showToast('Download cancelado.', 'info');
+                    showToast('Download cancelado.');
                     finalizarOperacao();
                 } else if (data.status === 'error') {
-                    showToast(data.message, 'error', 6000);
+                    showToast(data.message, 'error', 5500);
                     finalizarOperacao();
                 }
             };
         } catch (err) {
-            showToast(`Erro: ${err.message}`, 'error', 6000);
+            showToast(`Erro: ${err.message}`, 'error', 5500);
             finalizarOperacao();
         }
     }
 
     async function cancelarDownload() {
         if (!currentTaskId) return;
-        document.getElementById('player-artist').innerText = 'Cancelando processo...';
         await fetch('/api/cancel-batch', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1807,16 +2047,10 @@
     }
 
     function finalizarOperacao() {
-        if (currentEventSource) {
-            currentEventSource.close();
-            currentEventSource = null;
-        }
+        if (currentEventSource) { currentEventSource.close(); currentEventSource = null; }
         currentTaskId = null;
         document.getElementById('btn-dl-all').disabled = false;
         document.getElementById('btn-player-cancel').style.display = 'none';
-        const pStatusBadge = document.getElementById('player-status-badge');
-        pStatusBadge.classList.remove('active');
-        pStatusBadge.innerHTML = '<i class="fa-solid fa-circle-check" style="color: var(--spotify-green);"></i> <span>Pronto</span>';
     }
 </script>
 </body>

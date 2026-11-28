@@ -11,19 +11,10 @@ def obter_ffmpeg_dir():
     """
     Localiza o executável do FFmpeg de forma confiável e sem bloqueios na inicialização.
     Prioridades:
-    1. Pacote do PyInstaller (sys._MEIPASS/ffmpeg)
-    2. Pasta local do projeto (./ffmpeg)
-    3. FFmpeg já instalado no PATH do Windows
-    4. static_ffmpeg como fallback seguro
+    1. Pasta local do projeto (./ffmpeg)
+    2. FFmpeg já instalado no PATH do Windows
+    3. static_ffmpeg como fallback seguro
     """
-    if getattr(sys, 'frozen', False):
-        meipass_ffmpeg = os.path.join(getattr(sys, '_MEIPASS', ''), 'ffmpeg')
-        if os.path.exists(os.path.join(meipass_ffmpeg, 'ffmpeg.exe')):
-            return meipass_ffmpeg
-        exe_dir_ffmpeg = os.path.join(os.path.dirname(sys.executable), 'ffmpeg')
-        if os.path.exists(os.path.join(exe_dir_ffmpeg, 'ffmpeg.exe')):
-            return exe_dir_ffmpeg
-
     base_dir = os.path.dirname(os.path.abspath(__file__))
     local_ffmpeg = os.path.join(base_dir, 'ffmpeg')
     if os.path.exists(os.path.join(local_ffmpeg, 'ffmpeg.exe')):
