@@ -187,6 +187,60 @@ def select_directory():
         current_download_dir = os.path.normpath(caminho)
     return jsonify({'directory': current_download_dir}), 200
 
+@app.route('/api/browse-folders', methods=['GET'])
+def browse_folders():
+    """Lista pastas reais do computador para navegação direta pela interface web."""
+    req_path = request.args.get('path', '').strip()
+    if not req_path or not os.path.exists(req_path) or not os.path.isdir(req_path):
+        target = current_download_dir if os.path.exists(current_download_dir) else USER_HOME
+    else:
+        target = os.path.normpath(req_path)
+
+    parent = os.path.dirname(target)
+    if parent == target:
+        parent = ''
+
+    folders = []
+    try:
+        with os.scandir(target) as it:
+            for entry in it:
+                if entry.is_dir(follow_symlinks=False):
+                    name = entry.name
+                    if name.startswith('.') or name.startswith('$'):
+                        continue
+                    folders.append({
+                        'name': name,
+                        'path': os.path.normpath(entry.path)
+                    })
+        folders.sort(key=lambda x: x['name'].lower())
+    except PermissionError:
+        return jsonify({'error': 'Sem permissão para acessar esta pasta.'}), 403
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+    drives = []
+    for letter in 'CDEFGHIJKLMNOPQRSTUVWXYZ':
+        drive_path = f"{letter}:\\"
+        if os.path.exists(drive_path):
+            drives.append({'name': f"Disco ({letter}:)", 'path': drive_path})
+
+    shortcuts = [
+        {'name': 'Músicas', 'path': PRESET_DIRS['music']},
+        {'name': 'Downloads', 'path': PRESET_DIRS['downloads']},
+        {'name': 'Desktop', 'path': PRESET_DIRS['desktop']},
+        {'name': 'Usuário', 'path': USER_HOME},
+    ]
+    shortcuts = [s for s in shortcuts if os.path.exists(s['path'])]
+
+    return jsonify({
+        'current_path': target,
+        'parent_path': parent,
+        'folders': folders,
+        'shortcuts': shortcuts,
+        'drives': drives,
+        'selected_dir': current_download_dir
+    }), 200
+
 @app.route('/api/playlist-info', methods=['GET'])
 def get_playlist_info():
     pid = request.args.get('id')
